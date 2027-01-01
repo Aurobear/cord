@@ -1,0 +1,23 @@
+[Unit]
+Description=CordOS Optional ROS 2 Bypass Bridge (cord-ros2d)
+Documentation=docs/03-modules/sim-and-bridges.md
+After=network.target cord-hald.service
+Wants=cord-hald.service
+
+[Service]
+Type=simple
+# 默认由 cord-ros2d 启动前自动扣除 /sys/devices/system/cpu/isolated 锁入非隔离核；
+# 如需手工收窄核集合，可通过 /etc/cord/ros2d.env 传入 CORD_ROS2D_ARGS="--cpus ..."
+CPUSchedulingPolicy=other
+Nice=5
+MemoryMax=512M
+OOMScoreAdjust=500
+EnvironmentFile=-/etc/cord/ros2d.env
+ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/cord-ros2d --nice 5 $CORD_ROS2D_ARGS
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<robot name="tpl_wheeled_biped">
+  <link name="base_link"/>
+  <link name="link_torso"/>
+  <link name="link_wheel_l"/>
+  <link name="link_wheel_r"/>
+  <link name="link_lift"/>
+  <link name="link_arm_l"/>
+
+  <joint name="joint_torso" type="fixed">
+    <parent link="base_link"/>
+    <child link="link_torso"/>
+    <origin xyz="0 0 0.6" rpy="0 0 0"/>
+  </joint>
+  <joint name="joint_wheel_left" type="continuous">
+    <parent link="link_torso"/>
+    <child link="link_wheel_l"/>
+    <origin xyz="0 0.15 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="50.0" velocity="18.0"/>
+  </joint>
+  <joint name="joint_wheel_right" type="continuous">
+    <parent link="link_torso"/>
+    <child link="link_wheel_r"/>
+    <origin xyz="0 -0.15 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="50.0" velocity="18.0"/>
+  </joint>
+  <joint name="joint_waist_lift" type="prismatic">
+    <parent link="link_torso"/>
+    <child link="link_lift"/>
+    <origin xyz="0 0 0.2" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.04" upper="0.30" effort="120.0" velocity="0.4"/>
+  </joint>
+  <joint name="joint_arm_shoulder" type="revolute">
+    <parent link="link_lift"/>
+    <child link="link_arm_l"/>
+    <origin xyz="0 0.2 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.5" upper="1.5" effort="32.0" velocity="15.0"/>
+  </joint>
+</robot>

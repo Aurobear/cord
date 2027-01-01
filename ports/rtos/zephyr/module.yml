@@ -1,0 +1,3 @@
+name: cord_rtos
+build:
+  cmake: .

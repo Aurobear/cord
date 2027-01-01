@@ -1,0 +1,80 @@
+schema_version: "1.0"
+deploy:
+  robot_id: "biped_01"
+  node_id: "ctrl_node"
+  robot_model: "tpl_mixed_bus_biped"
+  backend: real
+  bsp_profile: "generic_x86_rt"
+
+cpu_layout:
+  isolated_cpus: [1, 2, 3]
+  housekeeping_cpus: [0]
+
+domain_bindings:
+  lower:
+    host_core: linux
+    process_mode: shared
+    master_clock: { source: ethercat_dc, bus: ec_main, period_us: 1000, dc_pll_enabled: true }
+    thread: { cpu: 1, sched_policy: SCHED_FIFO, sched_priority: 95 }
+  upper:
+    host_core: linux
+    process_mode: shared
+    master_clock: { source: rt_timer, period_us: 2000 }
+    thread: { cpu: 2, sched_policy: SCHED_FIFO, sched_priority: 92 }
+  peripheral:
+    host_core: linux
+    process_mode: shared
+    master_clock: { source: rt_timer, period_us: 20000 }
+    thread: { cpu: 0, sched_policy: SCHED_OTHER, sched_priority: 0 }
+  perception:
+    host_core: linux
+    process_mode: shared
+    master_clock: { source: rt_timer, period_us: 33000 }
+    thread: { cpu: 0, sched_policy: SCHED_OTHER, sched_priority: 0 }
+
+periphd:
+  enabled: true
+  cpus: [0]
+  safety_slot: 11
+
+bus_bindings:
+  ec_main:
+    host_core: linux
+    driver: igh
+    master_index: 0
+    ifname: "eth1"
+    disable_offloads: true
+    cycle_thread: { cpu: 1, sched_priority: 95 }
+    irq_affinity: { device_irqs: [1], ksoftirqd_prio: 92 }
+  can_upper:
+    driver: socketcan
+    ifname: "can0"
+    tx_thread: { cpu: 2, sched_priority: 90 }
+    rx_thread: { cpu: 2, sched_priority: 91 }
+    irq_affinity: { device_irqs: [2] }
+  serial_power: { driver: posix_serial, port: "/dev/ttyUSB0", io_thread: { cpu: 0, sched_priority: 40 } }
+  serial_imu:   { driver: posix_serial, port: "/dev/ttyUSB1", rx_thread: { cpu: 3, sched_priority: 88 } }
+
+perception_bindings:
+  camera_head: { serial_number: "SYNTH-CAM-0001", worker_cpus: [0] }
+
+calibration:
+  path: "/var/lib/cord/calibration.json"
+  factory_backup: "/etc/cord/factory-calibration.json"
+  allow_missing_or_zero: false
+
+linkd:
+  enabled: true
+  bind_ifname: "eth0"
+  ctrl_endpoint: "tcp/198.51.100.10:7447"
+  bulk_endpoint: "tcp/198.51.100.10:7448"
+  cpus: [0]
+  routes:
+    - { channel: "cord/actuator/lower/state",       direction: export, rate_hz: 100, qos_class: ctrl }
+    - { channel: "cord/actuator/upper/state",       direction: export, rate_hz: 100, qos_class: ctrl }
+    - { channel: "cord/sensor/imu_torso/state",     direction: export, rate_hz: 100, qos_class: ctrl }
+    - { channel: "cord/motion/policy/action_chunk", direction: import, rate_hz: 50,  qos_class: ctrl }
+    - { channel: "cord/sensor/cam_head/color",      direction: export, rate_hz: 30,  qos_class: bulk }
+  service_routes:
+    - { service: "cord/sys/control/rpc", direction: export, qos_class: ctrl }
+    - { service: "cord/sys/periph/rpc",  direction: export, qos_class: ctrl }

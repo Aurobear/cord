@@ -1,0 +1,52 @@
+CORD_0.1 {
+global:
+    /* 1. 版本、错误与时钟 (3) */
+    cord_abi_version;
+    cord_err_str;
+    cord_now_mono_ns;
+
+    /* 2. 全局多域安全状态页 (7) */
+    cord_safety_create;
+    cord_safety_open;
+    cord_safety_close;
+    cord_safety_get_info;
+    cord_safety_read;
+    cord_safety_write_global;
+    cord_safety_write_domain;
+
+    /* 3. 定长高速通道 SNAPSHOT_RING (8) */
+    cord_chan_create;
+    cord_chan_open;
+    cord_chan_close;
+    cord_chan_get_info;
+    cord_chan_write;
+    cord_chan_read_latest;
+    cord_chan_read_next;
+    cord_chan_wait;
+
+    /* 4. 大包真零拷贝池 BLOB_POOL (12) */
+    cord_blob_create;
+    cord_blob_open;
+    cord_blob_close;
+    cord_blob_get_info;
+    cord_blob_begin_write;
+    cord_blob_abort_write;
+    cord_blob_commit_write;
+    cord_blob_acquire_latest;
+    cord_blob_acquire_next;
+    cord_blob_view;
+    cord_blob_release;
+    cord_blob_wait;
+
+    /* 5. 控制面 8 槽 RPC SVC_RING (7) */
+    cord_svc_create;
+    cord_svc_open;
+    cord_svc_close;
+    cord_svc_get_info;
+    cord_svc_call;
+    cord_svc_poll_req;
+    cord_svc_reply;
+
+local:
+    *;
+};

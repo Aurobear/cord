@@ -1,0 +1,314 @@
+{
+  "schema_version": "1.0",
+  "abi_major": 0,
+  "abi_minor": 1,
+  "pod_slot_types": {
+    "hal_mech_state": { "c_struct": "cord_hal_mech_state_t", "stride_bytes": 80 },
+    "hal_mech_cmd":   { "c_struct": "cord_hal_mech_cmd_t",   "stride_bytes": 64 }
+  },
+  "constants": [
+    { "name": "CORD_HAL_ABI_VERSION",                  "value": 1 },
+    { "name": "CORD_HAL_BUS_KIND_ETHERCAT",            "value": 1 },
+    { "name": "CORD_HAL_BUS_KIND_CAN",                 "value": 2 },
+    { "name": "CORD_HAL_BUS_KIND_CANFD",               "value": 3 },
+    { "name": "CORD_HAL_BUS_KIND_SERIAL",              "value": 4 },
+    { "name": "CORD_HAL_DEV_CLASS_ACTUATOR",           "value": 1 },
+    { "name": "CORD_HAL_DEV_CLASS_IMU",                "value": 2 },
+    { "name": "CORD_HAL_DEV_CLASS_FT",                 "value": 3 },
+    { "name": "CORD_HAL_DEV_CLASS_HAND",               "value": 4 },
+    { "name": "CORD_HAL_DEV_CLASS_PERIPH",             "value": 5 },
+    { "name": "CORD_HAL_DEV_STATE_UNINIT",             "value": 0 },
+    { "name": "CORD_HAL_DEV_STATE_BOUND",              "value": 1 },
+    { "name": "CORD_HAL_DEV_STATE_PROBED",             "value": 2 },
+    { "name": "CORD_HAL_DEV_STATE_ONLINE",             "value": 3 },
+    { "name": "CORD_HAL_DEV_STATE_STALE",              "value": 4 },
+    { "name": "CORD_HAL_DEV_STATE_FAULT",              "value": 5 },
+    { "name": "CORD_HAL_DEV_STATE_STOPPED",            "value": 6 },
+    { "name": "CORD_JOINT_TYPE_REVOLUTE",              "value": 0 },
+    { "name": "CORD_JOINT_TYPE_PRISMATIC",             "value": 1 },
+    { "name": "CORD_JOINT_TYPE_CONTINUOUS",            "value": 2 },
+    { "name": "CORD_HAL_DRV_CAP_POLL_ON_DISABLE",      "value": 1 },
+    { "name": "CORD_HAL_DRV_CAP_ENABLE_CONFIRM",       "value": 2 },
+    { "name": "CORD_HAL_DRV_CAP_SAFETY_DIN",           "value": 1024 },
+    { "name": "CORD_HAL_BUS_SYNC_MASTER",              "value": 1 },
+    { "name": "CORD_HAL_BUS_ASYNC_DUAL",               "value": 2 },
+    { "name": "CORD_HAL_BUS_ASYNC_HALF_DUPLEX",        "value": 3 },
+    { "name": "CORD_HAL_BUS_STATE_ERROR_ACTIVE",       "value": 0 },
+    { "name": "CORD_HAL_BUS_STATE_BUS_OFF",            "value": 3 },
+    { "name": "CORD_HAL_BUS_STATE_STOPPED",            "value": 4 },
+    { "name": "CORD_HAL_BUS_CAP_HW_WATCHDOG",          "value": 1 },
+    { "name": "CORD_HAL_TRANSFORM_OK",                 "value": 0 },
+    { "name": "CORD_HAL_TRANSFORM_SINGULARITY",        "value": 4 },
+    { "name": "CORD_HAL_TRANSFORM_NO_CONVERGE",        "value": 5 }
+  ],
+  "structs": [
+    {
+      "name": "cord_hal_frame_t",
+      "header": "cord/hal/bus.h",
+      "size": 96,
+      "align": 8,
+      "fields": [
+        { "name": "stamp_mono_ns", "offset": 0 },
+        { "name": "id",            "offset": 8 },
+        { "name": "flags",         "offset": 12 },
+        { "name": "len",           "offset": 16 },
+        { "name": "bus_kind",      "offset": 20 },
+        { "name": "data",          "offset": 24 }
+      ]
+    },
+    {
+      "name": "cord_hal_bus_rx_meta_t",
+      "header": "cord/hal/bus.h",
+      "size": 48,
+      "align": 8,
+      "fields": [
+        { "name": "stamp_mono_ns",     "offset": 0 },
+        { "name": "dc_offset_ns",      "offset": 8 },
+        { "name": "wkc_actual",        "offset": 16 },
+        { "name": "wkc_expected",      "offset": 20 },
+        { "name": "slaves_responding", "offset": 24 },
+        { "name": "al_states",         "offset": 28 },
+        { "name": "bus_heartbeat",     "offset": 32 },
+        { "name": "flags",             "offset": 36 }
+      ]
+    },
+    {
+      "name": "cord_hal_bus_diag_t",
+      "header": "cord/hal/bus.h",
+      "size": 64,
+      "align": 8,
+      "fields": [
+        { "name": "struct_size",          "offset": 0 },
+        { "name": "bus_state",            "offset": 4 },
+        { "name": "bus_heartbeat",        "offset": 8 },
+        { "name": "cap_flags",            "offset": 12 },
+        { "name": "tx_frames",            "offset": 16 },
+        { "name": "rx_frames",            "offset": 24 },
+        { "name": "tx_errors",            "offset": 32 },
+        { "name": "rx_errors",            "offset": 40 },
+        { "name": "dropped_frames",       "offset": 48 },
+        { "name": "hw_watchdog_verified", "offset": 52 }
+      ]
+    },
+    {
+      "name": "cord_hal_bus_type_desc_t",
+      "header": "cord/hal/bus.h",
+      "size": 32,
+      "align": 8,
+      "fields": [
+        { "name": "abi_version", "offset": 0 },
+        { "name": "struct_size", "offset": 4 },
+        { "name": "bus_kind",    "offset": 8 },
+        { "name": "name",        "offset": 16 },
+        { "name": "ops",         "offset": 24 }
+      ]
+    },
+    {
+      "name": "cord_hal_drv_caps_t",
+      "header": "cord/hal/driver.h",
+      "size": 64,
+      "align": 4,
+      "fields": [
+        { "name": "struct_size",                "offset": 0 },
+        { "name": "cap_flags",                  "offset": 4 },
+        { "name": "native_modes_mask",          "offset": 8 },
+        { "name": "supported_modes_mask",       "offset": 12 },
+        { "name": "supported_ff_mask",          "offset": 16 },
+        { "name": "default_offline_timeout_ms", "offset": 40 },
+        { "name": "default_enable_grace_ms",    "offset": 44 }
+      ]
+    },
+    {
+      "name": "cord_hal_rx_hint_t",
+      "header": "cord/hal/driver.h",
+      "size": 48,
+      "align": 8,
+      "fields": [
+        { "name": "mech_pos",      "offset": 0 },
+        { "name": "mech_vel",      "offset": 8 },
+        { "name": "status_word",   "offset": 16 },
+        { "name": "fault_code",    "offset": 20 },
+        { "name": "vendor_error",  "offset": 24 },
+        { "name": "actual_mode",   "offset": 28 },
+        { "name": "flags",         "offset": 32 },
+        { "name": "stamp_mono_ns", "offset": 40 }
+      ]
+    },
+    {
+      "name": "cord_hal_mech_state_t",
+      "header": "cord/hal/driver.h",
+      "size": 80,
+      "align": 8,
+      "fields": [
+        { "name": "stamp_mono_ns",   "offset": 0 },
+        { "name": "q_mech",          "offset": 8 },
+        { "name": "dq_mech",         "offset": 16 },
+        { "name": "ddq_mech",        "offset": 24 },
+        { "name": "tau_mech",        "offset": 32 },
+        { "name": "status_word",     "offset": 40 },
+        { "name": "mode_actual",     "offset": 44 },
+        { "name": "fault_code",      "offset": 48 },
+        { "name": "vendor_error",    "offset": 52 },
+        { "name": "motor_temp_c",    "offset": 56 },
+        { "name": "driver_temp_c",   "offset": 60 },
+        { "name": "bus_voltage_v",   "offset": 64 },
+        { "name": "phase_current_a", "offset": 68 },
+        { "name": "flags",           "offset": 72 }
+      ]
+    },
+    {
+      "name": "cord_hal_mech_cmd_t",
+      "header": "cord/hal/driver.h",
+      "size": 64,
+      "align": 8,
+      "fields": [
+        { "name": "q_des",        "offset": 0 },
+        { "name": "dq_des",       "offset": 8 },
+        { "name": "tau_ff",       "offset": 16 },
+        { "name": "kp",           "offset": 24 },
+        { "name": "kd",           "offset": 32 },
+        { "name": "torque_limit", "offset": 40 },
+        { "name": "mode",         "offset": 48 },
+        { "name": "cmd_flags",    "offset": 52 }
+      ]
+    },
+    {
+      "name": "cord_hal_vendor_err_t",
+      "header": "cord/hal/driver.h",
+      "size": 64,
+      "align": 4,
+      "fields": [
+        { "name": "raw_code",   "offset": 0 },
+        { "name": "fault_code", "offset": 4 },
+        { "name": "severity",   "offset": 8 },
+        { "name": "text",       "offset": 16 }
+      ]
+    },
+    {
+      "name": "cord_hal_safety_din_t",
+      "header": "cord/hal/driver.h",
+      "size": 32,
+      "align": 8,
+      "fields": [
+        { "name": "stamp_mono_ns",     "offset": 0 },
+        { "name": "hw_estop_asserted", "offset": 8 },
+        { "name": "sto_active",        "offset": 12 },
+        { "name": "din_valid_mask",    "offset": 16 },
+        { "name": "din_raw_bits",      "offset": 20 }
+      ]
+    },
+    {
+      "name": "cord_hal_match_id_t",
+      "header": "cord/hal/driver.h",
+      "size": 16,
+      "align": 8,
+      "fields": [
+        { "name": "compatible",  "offset": 0 },
+        { "name": "driver_data", "offset": 8 }
+      ]
+    },
+    {
+      "name": "cord_hal_driver_desc_t",
+      "header": "cord/hal/driver.h",
+      "size": 80,
+      "align": 8,
+      "fields": [
+        { "name": "abi_version",              "offset": 0 },
+        { "name": "struct_size",              "offset": 4 },
+        { "name": "device_class",             "offset": 8 },
+        { "name": "supported_bus_kinds_mask", "offset": 12 },
+        { "name": "name",                     "offset": 16 },
+        { "name": "match_table",              "offset": 24 },
+        { "name": "base_ops",                 "offset": 32 },
+        { "name": "actuator_ops",             "offset": 40 },
+        { "name": "imu_ops",                  "offset": 48 },
+        { "name": "ft_ops",                   "offset": 56 },
+        { "name": "hand_ops",                 "offset": 64 },
+        { "name": "periph_ops",               "offset": 72 }
+      ]
+    },
+    {
+      "name": "cord_hal_dev_spec_t",
+      "header": "cord/hal/device.h",
+      "size": 32,
+      "align": 8,
+      "fields": [
+        { "name": "bus_kind",        "offset": 0 },
+        { "name": "device_class",    "offset": 4 },
+        { "name": "name",            "offset": 8 },
+        { "name": "compatible",      "offset": 16 },
+        { "name": "driver_override", "offset": 24 }
+      ]
+    },
+    {
+      "name": "cord_hal_match_result_t",
+      "header": "cord/hal/device.h",
+      "size": 24,
+      "align": 8,
+      "fields": [
+        { "name": "driver",      "offset": 0 },
+        { "name": "match_id",    "offset": 8 },
+        { "name": "driver_data", "offset": 16 }
+      ]
+    },
+    {
+      "name": "cord_hal_dep_edge_t",
+      "header": "cord/hal/device.h",
+      "size": 8,
+      "align": 4,
+      "fields": [
+        { "name": "supplier", "offset": 0 },
+        { "name": "consumer", "offset": 4 }
+      ]
+    },
+    {
+      "name": "cord_hal_device_t",
+      "header": "cord/hal/device.h",
+      "size": 384,
+      "align": 8,
+      "fields": [
+        { "name": "abi_version",          "offset": 0 },
+        { "name": "struct_size",          "offset": 4 },
+        { "name": "device_index",         "offset": 8 },
+        { "name": "bus_index",            "offset": 12 },
+        { "name": "bus_kind",             "offset": 16 },
+        { "name": "device_class",         "offset": 20 },
+        { "name": "class_slot",           "offset": 24 },
+        { "name": "state",                "offset": 28 },
+        { "name": "name",                 "offset": 32 },
+        { "name": "compatible",           "offset": 96 },
+        { "name": "bus_type",             "offset": 160 },
+        { "name": "bus_ctx",              "offset": 168 },
+        { "name": "driver",               "offset": 176 },
+        { "name": "driver_data",          "offset": 184 },
+        { "name": "base_ops",             "offset": 192 },
+        { "name": "rx_ctx",               "offset": 240 },
+        { "name": "tx_ctx",               "offset": 248 },
+        { "name": "ro_shared",            "offset": 256 },
+        { "name": "user_data",            "offset": 264 },
+        { "name": "caps",                 "offset": 272 },
+        { "name": "last_rx_mono_ns",      "offset": 336 },
+        { "name": "caps_valid",           "offset": 344 },
+        { "name": "has_rx",               "offset": 348 },
+        { "name": "rx_seq",               "offset": 352 },
+        { "name": "tx_seq",               "offset": 356 },
+        { "name": "consecutive_timeouts", "offset": 360 },
+        { "name": "error_count",          "offset": 364 },
+        { "name": "offline_timeout_ms",   "offset": 368 },
+        { "name": "last_error",           "offset": 372 }
+      ]
+    },
+    {
+      "name": "cord_hal_transform_diag_t",
+      "header": "cord/hal/transform.h",
+      "size": 32,
+      "align": 8,
+      "fields": [
+        { "name": "sigma_min",   "offset": 0 },
+        { "name": "cond_number", "offset": 8 },
+        { "name": "status",      "offset": 16 },
+        { "name": "iterations",  "offset": 20 }
+      ]
+    }
+  ]
+}

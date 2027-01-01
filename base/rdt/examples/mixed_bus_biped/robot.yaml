@@ -1,0 +1,190 @@
+schema_version: "1.0"
+robot: { model: "tpl_mixed_bus_biped", revision: "v1" }
+
+domains:
+  - { name: lower,      fault_scope: global, cycle_us: 1000,  heartbeat_timeout_ms: 20 }
+  - { name: upper,      fault_scope: local,  cycle_us: 2000,  heartbeat_timeout_ms: 40, cascade_from: [lower] }
+  - { name: peripheral, fault_scope: local,  cycle_us: 20000, heartbeat_timeout_ms: 100 }
+  - { name: perception, fault_scope: local,  cycle_us: 33000, heartbeat_timeout_ms: 200 }
+
+buses:
+  - { name: ec_main,      domain: lower,      type: ethercat, cycle_us: 1000,  dc_enabled: true, wkc_fault_cycles: 3 }
+  - { name: can_upper,    domain: upper,      type: can,      bitrate: 1000000, can_fd: false, cycle_us: 2000, min_frame_gap_us: 20 }
+  - { name: serial_power, domain: peripheral, type: serial,   electrical: rs485, duplex: half, baudrate: 115200, cycle_us: 20000 }
+  - { name: serial_imu,   domain: lower,      type: serial,   electrical: ttl,   duplex: full, baudrate: 921600, cycle_us: 2000 }
+
+profiles:
+  cia402_servo_large:
+    class: rotary_actuator
+    joint_type: revolute
+    exec_class: rt
+    compatible: "generic,cia402-servo"
+    safety_critical: true
+    required_for_start: true
+    offline_action: estop
+    enable_confirm_timeout_ms: 200
+    motor_specs: { gear_ratio: 18.0, encoder_bits: 17, screw_lead_m: 0.0, rated_effort: 60.0, peak_effort: 150.0, max_velocity: 14.0 }
+    mechanical_limits: [-1.35, 1.35]
+    limits: { effort_limit: 120.0, velocity_limit: 12.0, pos_gain: [180.0, 6.0] }
+    ethercat:
+      vendor_id: 0x00001001
+      product_code: 0x00002001
+      dc: { assign_activate: 0x0300, sync0_cycle_ns: 1000000, sync0_shift_ns: 250000, sync1_cycle_ns: 0, sync1_shift_ns: 0 }
+      sync_managers:
+        - { index: 0, direction: output, watchdog: disable }
+        - { index: 1, direction: input,  watchdog: disable }
+        - { index: 2, direction: output, watchdog: enable  }
+        - { index: 3, direction: input,  watchdog: disable }
+      pdos:
+        rx:
+          - pdo_index: 0x1600
+            sm: 2
+            entries:
+              - { index: 0x6040, subindex: 0x00, bit_len: 16, type: u16, role: controlword }
+              - { index: 0x6060, subindex: 0x00, bit_len: 8,  type: i8,  role: mode_of_operation }
+              - { index: 0x607A, subindex: 0x00, bit_len: 32, type: i32, role: target_position }
+              - { index: 0x60FF, subindex: 0x00, bit_len: 32, type: i32, role: target_velocity }
+              - { index: 0x6071, subindex: 0x00, bit_len: 16, type: i16, role: target_torque }
+        tx:
+          - pdo_index: 0x1A00
+            sm: 3
+            entries:
+              - { index: 0x6041, subindex: 0x00, bit_len: 16, type: u16, role: statusword }
+              - { index: 0x6061, subindex: 0x00, bit_len: 8,  type: i8,  role: mode_of_operation_display }
+              - { index: 0x6064, subindex: 0x00, bit_len: 32, type: i32, role: actual_position }
+              - { index: 0x606C, subindex: 0x00, bit_len: 32, type: i32, role: actual_velocity }
+              - { index: 0x6077, subindex: 0x00, bit_len: 16, type: i16, role: actual_torque }
+              - { index: 0x603F, subindex: 0x00, bit_len: 16, type: u16, role: error_code }
+      startup_sdos:
+        - { index: 0x60C2, subindex: 0x01, type: u8, value: 1, complete_access: false }
+
+  mit_can_medium:
+    class: rotary_actuator
+    exec_class: rt
+    compatible: "generic,mit-can-actuator"
+    safety_critical: true
+    required_for_start: true
+    enable_confirm_timeout_ms: 200
+    motor_specs: { gear_ratio: 18.0, encoder_bits: 14, rated_effort: 20.0, peak_effort: 48.0, max_velocity: 18.0 }
+    mechanical_limits: [-1.75, 1.75]
+    limits: { effort_limit: 36.0, velocity_limit: 15.0, pos_gain: [60.0, 2.5] }
+    can:
+      frame_format: standard
+      rx_id_offset: 0x100
+      mit_bounds: { pos_rad: [-12.5, 12.5], vel_rad_s: [-30.0, 30.0], torque_nm: [-48.0, 48.0], kp: [0.0, 500.0], kd: [0.0, 5.0] }
+
+  can_hand_6dof:
+    class: hand
+    exec_class: rt
+    compatible: "generic,can-hand-6dof"
+    safety_critical: false
+    required_for_start: false
+    slot_size_bytes: 256
+    dof: 6
+    can: { frame_format: standard, master_id: 0, band_stride: 128 }
+
+  serial_power_v1:
+    class: power_board
+    exec_class: peripheral
+    compatible: "generic,power-board-v1"
+    safety_critical: false
+    required_for_start: true
+    serial_protocol: { status_channel: 0x01, query_period_ms: 100, rail_ctrl_channel: 0x05, led_channel: 0x02, fan_channel: 0x06, rail_initial: {} }
+
+  rgbd_cam_usb:
+    class: camera
+    exec_class: perception
+    compatible: "generic,rgbd-usb"
+    transport: usb
+    streams:
+      - { stream_name: color, slot_type: image_blob, width: 1280, height: 720, pixel_format: rgb8, fps: 30, ring_depth: 12, blob_slot_bytes: 2764928 }
+
+devices:
+  - name: leg_l_ankle_m0
+    profile: cia402_servo_large
+    bus: ec_main
+    direction: 1
+    ethercat:
+      alias: 0
+      position: 4
+      startup_sdos_append:
+        - { index: 0x6072, subindex: 0x00, type: u16, value: 800, complete_access: false }
+    limits: { pos_limit: [-1.2, 1.2], effort_limit: 90.0, position_confirm_effort: 45.0 }
+  - { name: leg_l_ankle_m1, profile: cia402_servo_large, bus: ec_main, direction: -1, ethercat: { alias: 0, position: 5 }, limits: { pos_limit: [-1.2, 1.2], effort_limit: 90.0 } }
+  - { name: waist_yaw_m, profile: mit_can_medium, bus: can_upper, direction: 1, can: { can_id: 0x20, rx_id_offset: 0x10 }, limits: { pos_limit: [-1.57, 1.57], effort_limit: 32.0 } }
+  - { name: hand_right, channel_instance: hand_r, profile: can_hand_6dof, bus: can_upper, can: { slave_id: 1, can_id_band: [0x080, 0x0FF] } }
+  - name: power_main
+    profile: serial_power_v1
+    bus: serial_power
+    serial_protocol: { rail_initial: { speaker: 0, arm_48v: 1 } }
+    batteries:
+      - { name: battery_left,  channel_instance: battery_l, channel: 0x03, presence: required,  query_period_ms: 200, required_for_start: true }
+      - { name: battery_right, channel_instance: battery_r, channel: 0x04, presence: removable, query_period_ms: 200, required_for_start: false }
+  - name: aux_io_0
+    channel_instance: io_aux
+    class: io_bank
+    exec_class: peripheral
+    compatible: "generic,io-bank-serial"
+    bus: serial_power
+    safety_critical: false
+    required_for_start: false
+  - name: imu_torso
+    class: imu
+    exec_class: rt
+    compatible: "generic,serial-imu"
+    bus: serial_imu
+    frame_id: "imu_torso_link"
+    safety_critical: true
+    required_for_start: true
+  - name: camera_head
+    channel_instance: cam_head
+    profile: rgbd_cam_usb
+    slot: "head_camera"
+    frame_id: "head_camera_optical_link"
+
+transforms:
+  - name: left_ankle
+    kind: parallel_ankle_2dof
+    params: { variant: "standard", side: left }
+    default_mode: solved
+    allow_cross_bus: false
+    inputs:
+      - { axis: 0, device: leg_l_ankle_m0, direction: 1,  fixed_offset: 0.0 }
+      - { axis: 1, device: leg_l_ankle_m1, direction: -1, fixed_offset: 0.02 }
+    output_types: [revolute, revolute]
+    solved_output_limits: [{ min: -0.85, max: 0.65 }, { min: -0.35, max: 0.35 }]
+    solved_output_direction: [1, 1]
+
+actuator_groups:
+  - name: lower
+    domain: lower
+    fault_scope: global
+    state_ring_depth: 16
+    cmd_ring_depth: 16
+    cmd_timeout_ms: 30
+    cmd_timeout_action: fault
+    slots:
+      - { slot: 0, joint_name: leg_l5_joint, source: transform, ref: left_ankle, output_index: 0, direction: 1, ignore: false }
+      - { slot: 1, joint_name: leg_l6_joint, source: transform, ref: left_ankle, output_index: 1, direction: 1, ignore: false }
+    groups:
+      - { name: leg_l_ankle, start_slot: 0, count: 2 }
+  - name: upper
+    domain: upper
+    fault_scope: local
+    state_ring_depth: 16
+    cmd_ring_depth: 16
+    cmd_timeout_ms: 100
+    cmd_timeout_action: hold
+    slots:
+      - { slot: 0, joint_name: waist_yaw_joint, source: direct, ref: waist_yaw_m, direction: 1, ignore: false }
+      - { slot: 1, source: sparse }
+
+channel_bindings:
+  imu:     { ring_depth: 16, slots: [{ slot: 0, role: main, ref: imu_torso }] }
+  hand:    { state_ring_depth: 8, cmd_ring_depth: 8, slots: [{ slot: 0, role: right, ref: hand_right }] }
+  power:   { ring_depth: 4,  slots: [{ slot: 0, role: main, ref: power_main }] }
+  battery: { ring_depth: 4,  slots: [{ slot: 0, role: left, ref: power_main.battery_left }, { slot: 1, role: right, ref: power_main.battery_right }] }
+  io_bank: { state_ring_depth: 4, cmd_ring_depth: 4, slots: [{ slot: 0, role: aux, ref: aux_io_0 }] }
+  high_level:
+    action_chunk: { enabled: true, max_horizon: 32, dof_count: 12, step_format: 1, step_stride: 48, ring_depth: 8 }
+    twist:        { enabled: true, ring_depth: 8 }

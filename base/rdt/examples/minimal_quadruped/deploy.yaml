@@ -1,0 +1,32 @@
+schema_version: "1.0"
+deploy:
+  robot_id: "quad_01"
+  node_id: "quad_ctrl"
+  robot_model: "tpl_minimal_quadruped"
+  backend: real
+  bsp_profile: "generic_arm64_rt"
+
+cpu_layout:
+  isolated_cpus: [1, 2]
+  housekeeping_cpus: [0]
+
+master_clock:
+  source: rt_timer
+  period_us: 1000
+  thread: { cpu: 1, sched_policy: SCHED_FIFO, sched_priority: 90 }
+
+bus_bindings:
+  can_main:
+    driver: socketcan
+    ifname: "can0"
+    tx_thread: { cpu: 1, sched_priority: 90 }
+    rx_thread: { cpu: 2, sched_priority: 91 }
+    irq_affinity: { device_irqs: [2] }
+
+calibration:
+  path: "/var/lib/cord/calibration.json"
+  factory_backup: "/etc/cord/factory-calibration.json"
+  allow_missing_or_zero: false
+
+linkd:
+  enabled: false

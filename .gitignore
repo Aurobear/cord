@@ -1,0 +1,33 @@
+__pycache__/
+
+# Standalone build/download/output tree
+/build/
+*.pyc
+
+# 源码树内构建产物（对齐 core .gitignore；src/common/dds 等在源码内 configure）
+src/**/build/
+
+# MuJoCo 运行时日志（对齐 core）
+MUJOCO_LOG.TXT
+
+# 单机标定 sidecar（hardware_tool 标零自动生成，每台机器不同，不入库）
+src/common/config/config/hardware_config/versions/*/hardware_calibration.yaml
+
+# Local environments, recordings and secrets (vendor assets above remain tracked)
+/.venv/
+/.env
+/.env.*
+/local/
+*.bag
+*.bag.active
+*.mcap
+
+# 运行期日志不进源码树
+/log/
+
+# 本地工具缓存（clangd 索引 / ruff）
+/.cache/
+/.ruff_cache/
+
+# CordOS 本地 Kconfig 激活配置
+/os/.config

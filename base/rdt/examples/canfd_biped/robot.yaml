@@ -1,0 +1,87 @@
+schema_version: "1.0"
+robot: { model: "tpl_canfd_biped", revision: "v1" }
+
+domains:
+  - { name: lower, fault_scope: global, cycle_us: 1000, heartbeat_timeout_ms: 20 }
+  - { name: upper, fault_scope: local,  cycle_us: 1000, heartbeat_timeout_ms: 40, cascade_from: [lower] }
+
+buses:
+  - { name: can_lower_l, domain: lower, type: can,      bitrate: 5000000, can_fd: true,  cycle_us: 1000, min_frame_gap_us: 10 }
+  - { name: can_lower_r, domain: lower, type: can,      bitrate: 5000000, can_fd: true,  cycle_us: 1000, min_frame_gap_us: 10 }
+  - { name: can_upper,   domain: upper, type: can,      bitrate: 1000000, can_fd: false, cycle_us: 1000, min_frame_gap_us: 20 }
+  - { name: serial_imu,  domain: lower, type: serial,   electrical: ttl,   duplex: full, baudrate: 921600, cycle_us: 2000 }
+
+profiles:
+  mit_canfd_medium:
+    class: rotary_actuator
+    joint_type: revolute
+    exec_class: rt
+    compatible: "generic,mit-canfd-actuator"
+    safety_critical: true
+    required_for_start: true
+    enable_confirm_timeout_ms: 150
+    motor_specs: { gear_ratio: 12.0, encoder_bits: 16, rated_effort: 25.0, peak_effort: 60.0, max_velocity: 20.0 }
+    mechanical_limits: [-1.5, 1.5]
+    limits: { effort_limit: 45.0, velocity_limit: 18.0, pos_gain: [50.0, 2.0] }
+    can:
+      frame_format: standard
+      rx_id_offset: 0x20
+      mit_bounds: { pos_rad: [-12.5, 12.5], vel_rad_s: [-30.0, 30.0], torque_nm: [-60.0, 60.0], kp: [0.0, 500.0], kd: [0.0, 5.0] }
+
+  mit_can_medium:
+    class: rotary_actuator
+    exec_class: rt
+    compatible: "generic,mit-can-actuator"
+    safety_critical: true
+    required_for_start: true
+    enable_confirm_timeout_ms: 200
+    motor_specs: { gear_ratio: 18.0, encoder_bits: 14, rated_effort: 20.0, peak_effort: 48.0, max_velocity: 18.0 }
+    mechanical_limits: [-1.75, 1.75]
+    limits: { effort_limit: 36.0, velocity_limit: 15.0, pos_gain: [60.0, 2.5] }
+    can:
+      frame_format: standard
+      rx_id_offset: 0x100
+      mit_bounds: { pos_rad: [-12.5, 12.5], vel_rad_s: [-30.0, 30.0], torque_nm: [-48.0, 48.0], kp: [0.0, 500.0], kd: [0.0, 5.0] }
+
+devices:
+  - { name: leg_l_hip_m,  profile: mit_canfd_medium, bus: can_lower_l, direction: 1,  can: { can_id: 0x01 }, limits: { pos_limit: [-1.2, 1.2] } }
+  - { name: leg_l_knee_m, profile: mit_canfd_medium, bus: can_lower_l, direction: 1,  can: { can_id: 0x41 }, limits: { pos_limit: [-1.4, 1.4] } }
+  - { name: leg_r_hip_m,  profile: mit_canfd_medium, bus: can_lower_r, direction: 1,  can: { can_id: 0x01 }, limits: { pos_limit: [-1.2, 1.2] } }
+  - { name: leg_r_knee_m, profile: mit_canfd_medium, bus: can_lower_r, direction: 1,  can: { can_id: 0x41 }, limits: { pos_limit: [-1.4, 1.4] } }
+  - { name: arm_l_m,      profile: mit_can_medium,   bus: can_upper,   direction: 1,  can: { can_id: 0x01 }, limits: { pos_limit: [-1.5, 1.5], effort_limit: 32.0 } }
+  - { name: arm_r_m,      profile: mit_can_medium,   bus: can_upper,   direction: -1, can: { can_id: 0x02 }, limits: { pos_limit: [-1.5, 1.5], effort_limit: 32.0 } }
+  - name: imu_torso
+    class: imu
+    exec_class: rt
+    compatible: "generic,serial-imu"
+    bus: serial_imu
+    frame_id: "imu_torso_link"
+    safety_critical: true
+    required_for_start: true
+
+actuator_groups:
+  - name: lower
+    domain: lower
+    fault_scope: global
+    state_ring_depth: 16
+    cmd_ring_depth: 16
+    cmd_timeout_ms: 20
+    cmd_timeout_action: fault
+    slots:
+      - { slot: 0, joint_name: leg_l_hip_joint,  source: direct, ref: leg_l_hip_m,  direction: 1, ignore: false }
+      - { slot: 1, joint_name: leg_l_knee_joint, source: direct, ref: leg_l_knee_m, direction: 1, ignore: false }
+      - { slot: 2, joint_name: leg_r_hip_joint,  source: direct, ref: leg_r_hip_m,  direction: 1, ignore: false }
+      - { slot: 3, joint_name: leg_r_knee_joint, source: direct, ref: leg_r_knee_m, direction: 1, ignore: false }
+  - name: upper
+    domain: upper
+    fault_scope: local
+    state_ring_depth: 16
+    cmd_ring_depth: 16
+    cmd_timeout_ms: 100
+    cmd_timeout_action: hold
+    slots:
+      - { slot: 0, joint_name: arm_l_joint, source: direct, ref: arm_l_m, direction: 1,  ignore: false }
+      - { slot: 1, joint_name: arm_r_joint, source: direct, ref: arm_r_m, direction: -1, ignore: false }
+
+channel_bindings:
+  imu: { ring_depth: 16, slots: [{ slot: 0, role: main, ref: imu_torso }] }

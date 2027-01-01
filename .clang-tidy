@@ -1,0 +1,49 @@
+# CordOS 根级 clang-tidy 静态分析模板（C11 / C++20 通用高信噪比集合）
+# 各模块可在 os/<module>/.clang-tidy 中继承并按需收紧（例如 rt_pure_core）
+# 唯一规范依据：docs/04-standards/engineering-gates.md
+---
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  clang-analyzer-*,
+  -clang-analyzer-cplusplus.NewDeleteLeaks,
+  cppcoreguidelines-narrowing-conversions,
+  cppcoreguidelines-init-variables,
+  cppcoreguidelines-slicing,
+  misc-unused-parameters,
+  misc-unused-using-decls,
+  modernize-use-override,
+  performance-*,
+  -performance-avoid-endl,
+  readability-braces-around-statements,
+  readability-function-cognitive-complexity,
+  readability-inconsistent-declaration-parameter-name,
+  readability-non-const-parameter,
+  readability-redundant-control-flow
+
+WarningsAsErrors: >
+  bugprone-use-after-move,
+  bugprone-suspicious-memset-usage,
+  bugprone-sizeof-expression,
+  bugprone-infinite-loop,
+  bugprone-signed-char-misuse,
+  modernize-use-override,
+  performance-unnecessary-copy-initialization,
+  performance-unnecessary-value-param
+
+HeaderFilterRegex: '(^|/)os/(libcord|rdt|core|bus|daemons|tools)/.*'
+
+CheckOptions:
+  - key: readability-function-cognitive-complexity.Threshold
+    value: '25'
+  - key: readability-function-cognitive-complexity.IgnoreMacros
+    value: 'true'
+  - key: cppcoreguidelines-narrowing-conversions.WarnOnFloatingPointNarrowingConversion
+    value: 'true'
+  - key: cppcoreguidelines-narrowing-conversions.WarnOnIntegerNarrowingConversion
+    value: 'true'
+  - key: cppcoreguidelines-narrowing-conversions.WarnWithinTemplateInstantiation
+    value: 'false'
+...

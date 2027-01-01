@@ -1,0 +1,58 @@
+# CordOS 统一代码格式化配置（C11 / C++20）
+# 唯一规范依据：docs/04-standards/interface-and-style.md
+---
+Language: Cpp
+BasedOnStyle: Google
+Standard: c++20
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 110
+BreakBeforeBraces: Attach
+AllowShortFunctionsOnASingleLine: InlineOnly
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AlwaysBreakAfterReturnType: None
+PointerAlignment: Left
+ReferenceAlignment: Left
+DerivePointerAlignment: false
+IndentCaseLabels: false
+NamespaceIndentation: None
+AccessModifierOffset: -4
+FixNamespaceComments: true
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+IncludeCategories:
+  # 1. 本模块与仓库内部头（"..."）
+  - Regex: '^"'
+    Priority: 2
+  # 2. CordOS 公开 ABI 头（<cord/...>）
+  - Regex: '^<cord/'
+    Priority: 3
+  # 3. 第三方与系统标准库（<...>）
+  - Regex: '^<'
+    Priority: 4
+---
+# 纯 C11 源文件（os/libcord/、os/linkd/）额外覆盖
+Language: C
+BasedOnStyle: Google
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 110
+BreakBeforeBraces: Attach
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+PointerAlignment: Left
+DerivePointerAlignment: false
+IndentCaseLabels: false
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+IncludeCategories:
+  - Regex: '^"'
+    Priority: 2
+  - Regex: '^<cord/'
+    Priority: 3
+  - Regex: '^<'
+    Priority: 4
+...

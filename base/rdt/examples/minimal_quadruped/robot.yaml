@@ -1,0 +1,56 @@
+schema_version: "1.0"
+robot: { model: "tpl_minimal_quadruped", revision: "v1" }
+
+# 单域小机省略 domains: 与 actuator_groups:，由 cord-rdtc 展开为隐式 main 域/组
+buses:
+  - { name: can_main, type: can, bitrate: 5000000, can_fd: true, cycle_us: 1000, min_frame_gap_us: 10 }
+
+profiles:
+  mit_canfd_medium:
+    class: rotary_actuator
+    joint_type: revolute
+    exec_class: rt
+    compatible: "generic,mit-canfd-actuator"
+    safety_critical: true
+    required_for_start: true
+    enable_confirm_timeout_ms: 150
+    motor_specs: { gear_ratio: 12.0, encoder_bits: 16, rated_effort: 25.0, peak_effort: 60.0, max_velocity: 20.0 }
+    mechanical_limits: [-1.5, 1.5]
+    limits: { effort_limit: 45.0, velocity_limit: 18.0, pos_gain: [50.0, 2.0] }
+    can:
+      frame_format: standard
+      rx_id_offset: 0x20
+      mit_bounds: { pos_rad: [-12.5, 12.5], vel_rad_s: [-30.0, 30.0], torque_nm: [-60.0, 60.0], kp: [0.0, 500.0], kd: [0.0, 5.0] }
+
+devices:
+  - { name: fl_hip_m,   profile: mit_canfd_medium, bus: can_main, direction: 1,  can: { can_id: 0x001 }, limits: { pos_limit: [-0.8, 0.8] } }
+  - { name: fl_thigh_m, profile: mit_canfd_medium, bus: can_main, direction: 1,  can: { can_id: 0x041 }, limits: { pos_limit: [-1.2, 1.2] } }
+  - { name: fl_calf_m,  profile: mit_canfd_medium, bus: can_main, direction: -1, can: { can_id: 0x081 }, limits: { pos_limit: [-1.4, 1.4] } }
+  - { name: fr_hip_m,   profile: mit_canfd_medium, bus: can_main, direction: 1,  can: { can_id: 0x0C1 }, limits: { pos_limit: [-0.8, 0.8] } }
+  - { name: fr_thigh_m, profile: mit_canfd_medium, bus: can_main, direction: 1,  can: { can_id: 0x101 }, limits: { pos_limit: [-1.2, 1.2] } }
+  - { name: fr_calf_m,  profile: mit_canfd_medium, bus: can_main, direction: -1, can: { can_id: 0x141 }, limits: { pos_limit: [-1.4, 1.4] } }
+  - { name: rl_hip_m,   profile: mit_canfd_medium, bus: can_main, direction: 1,  can: { can_id: 0x181 }, limits: { pos_limit: [-0.8, 0.8] } }
+  - { name: rl_thigh_m, profile: mit_canfd_medium, bus: can_main, direction: 1,  can: { can_id: 0x1C1 }, limits: { pos_limit: [-1.2, 1.2] } }
+  - { name: rl_calf_m,  profile: mit_canfd_medium, bus: can_main, direction: -1, can: { can_id: 0x201 }, limits: { pos_limit: [-1.4, 1.4] } }
+  - { name: rr_hip_m,   profile: mit_canfd_medium, bus: can_main, direction: 1,  can: { can_id: 0x241 }, limits: { pos_limit: [-0.8, 0.8] } }
+  - { name: rr_thigh_m, profile: mit_canfd_medium, bus: can_main, direction: 1,  can: { can_id: 0x281 }, limits: { pos_limit: [-1.2, 1.2] } }
+  - { name: rr_calf_m,  profile: mit_canfd_medium, bus: can_main, direction: -1, can: { can_id: 0x2C1 }, limits: { pos_limit: [-1.4, 1.4] } }
+
+channel_bindings:
+  joints:
+    ring_depth: 16
+    cmd_timeout_ms: 20
+    cmd_timeout_action: fault
+    slots:
+      - { slot: 0,  joint_name: fl_hip_joint,   source: direct, ref: fl_hip_m,   direction: 1,  ignore: false }
+      - { slot: 1,  joint_name: fl_thigh_joint, source: direct, ref: fl_thigh_m, direction: 1,  ignore: false }
+      - { slot: 2,  joint_name: fl_calf_joint,  source: direct, ref: fl_calf_m,  direction: -1, ignore: false }
+      - { slot: 3,  joint_name: fr_hip_joint,   source: direct, ref: fr_hip_m,   direction: 1,  ignore: false }
+      - { slot: 4,  joint_name: fr_thigh_joint, source: direct, ref: fr_thigh_m, direction: 1,  ignore: false }
+      - { slot: 5,  joint_name: fr_calf_joint,  source: direct, ref: fr_calf_m,  direction: -1, ignore: false }
+      - { slot: 6,  joint_name: rl_hip_joint,   source: direct, ref: rl_hip_m,   direction: 1,  ignore: false }
+      - { slot: 7,  joint_name: rl_thigh_joint, source: direct, ref: rl_thigh_m, direction: 1,  ignore: false }
+      - { slot: 8,  joint_name: rl_calf_joint,  source: direct, ref: rl_calf_m,  direction: -1, ignore: false }
+      - { slot: 9,  joint_name: rr_hip_joint,   source: direct, ref: rr_hip_m,   direction: 1,  ignore: false }
+      - { slot: 10, joint_name: rr_thigh_joint, source: direct, ref: rr_thigh_m, direction: 1,  ignore: false }
+      - { slot: 11, joint_name: rr_calf_joint,  source: direct, ref: rr_calf_m,  direction: -1, ignore: false }

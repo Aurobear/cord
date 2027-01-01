@@ -1,0 +1,152 @@
+schema_version: "1.0"
+robot: { model: "tpl_wheeled_biped", revision: "v1" }
+
+domains:
+  - { name: lower,      fault_scope: global, cycle_us: 1000,  heartbeat_timeout_ms: 20 }
+  - { name: upper,      fault_scope: local,  cycle_us: 2000,  heartbeat_timeout_ms: 40, cascade_from: [lower] }
+  - { name: peripheral, fault_scope: local,  cycle_us: 20000, heartbeat_timeout_ms: 100 }
+
+buses:
+  - { name: ec_main,      domain: lower,      type: ethercat, cycle_us: 1000,  dc_enabled: true, wkc_fault_cycles: 3 }
+  - { name: can_upper,    domain: upper,      type: can,      bitrate: 1000000, can_fd: false, cycle_us: 2000, min_frame_gap_us: 20 }
+  - { name: serial_power, domain: peripheral, type: serial,   electrical: rs485, duplex: half, baudrate: 115200, cycle_us: 20000 }
+
+profiles:
+  cia402_servo_wheel:
+    class: rotary_actuator
+    joint_type: continuous
+    exec_class: rt
+    compatible: "generic,cia402-servo"
+    safety_critical: true
+    required_for_start: true
+    offline_action: estop
+    enable_confirm_timeout_ms: 200
+    motor_specs: { gear_ratio: 9.0, encoder_bits: 17, screw_lead_m: 0.0, rated_effort: 30.0, peak_effort: 80.0, max_velocity: 25.0 }
+    limits: { effort_limit: 60.0, velocity_limit: 20.0, pos_gain: [40.0, 2.0] }
+    ethercat:
+      vendor_id: 0x00001001
+      product_code: 0x00002002
+      dc: { assign_activate: 0x0300, sync0_cycle_ns: 1000000, sync0_shift_ns: 250000, sync1_cycle_ns: 0, sync1_shift_ns: 0 }
+      sync_managers:
+        - { index: 0, direction: output, watchdog: disable }
+        - { index: 1, direction: input,  watchdog: disable }
+        - { index: 2, direction: output, watchdog: enable  }
+        - { index: 3, direction: input,  watchdog: disable }
+      pdos:
+        rx:
+          - pdo_index: 0x1600
+            sm: 2
+            entries:
+              - { index: 0x6040, subindex: 0x00, bit_len: 16, type: u16, role: controlword }
+              - { index: 0x6060, subindex: 0x00, bit_len: 8,  type: i8,  role: mode_of_operation }
+              - { index: 0x607A, subindex: 0x00, bit_len: 32, type: i32, role: target_position }
+              - { index: 0x60FF, subindex: 0x00, bit_len: 32, type: i32, role: target_velocity }
+        tx:
+          - pdo_index: 0x1A00
+            sm: 3
+            entries:
+              - { index: 0x6041, subindex: 0x00, bit_len: 16, type: u16, role: statusword }
+              - { index: 0x6064, subindex: 0x00, bit_len: 32, type: i32, role: actual_position }
+              - { index: 0x606C, subindex: 0x00, bit_len: 32, type: i32, role: actual_velocity }
+      startup_sdos:
+        - { index: 0x60C2, subindex: 0x01, type: u8, value: 1, complete_access: false }
+
+  cia402_servo_lift:
+    class: linear_actuator
+    joint_type: prismatic
+    exec_class: rt
+    compatible: "generic,cia402-servo"
+    safety_critical: true
+    required_for_start: true
+    offline_action: estop
+    enable_confirm_timeout_ms: 200
+    motor_specs: { gear_ratio: 5.0, encoder_bits: 17, screw_lead_m: 0.01, rated_effort: 100.0, peak_effort: 200.0, max_velocity: 0.5 }
+    mechanical_limits: [-0.05, 0.35]
+    limits: { effort_limit: 150.0, velocity_limit: 0.4, pos_gain: [200.0, 10.0] }
+    ethercat:
+      vendor_id: 0x00001001
+      product_code: 0x00002001
+      dc: { assign_activate: 0x0300, sync0_cycle_ns: 1000000, sync0_shift_ns: 250000, sync1_cycle_ns: 0, sync1_shift_ns: 0 }
+      sync_managers:
+        - { index: 0, direction: output, watchdog: disable }
+        - { index: 1, direction: input,  watchdog: disable }
+        - { index: 2, direction: output, watchdog: enable  }
+        - { index: 3, direction: input,  watchdog: disable }
+      pdos:
+        rx:
+          - pdo_index: 0x1600
+            sm: 2
+            entries:
+              - { index: 0x6040, subindex: 0x00, bit_len: 16, type: u16, role: controlword }
+              - { index: 0x6060, subindex: 0x00, bit_len: 8,  type: i8,  role: mode_of_operation }
+              - { index: 0x607A, subindex: 0x00, bit_len: 32, type: i32, role: target_position }
+        tx:
+          - pdo_index: 0x1A00
+            sm: 3
+            entries:
+              - { index: 0x6041, subindex: 0x00, bit_len: 16, type: u16, role: statusword }
+              - { index: 0x6064, subindex: 0x00, bit_len: 32, type: i32, role: actual_position }
+      startup_sdos:
+        - { index: 0x60C2, subindex: 0x01, type: u8, value: 1, complete_access: false }
+
+  mit_can_medium:
+    class: rotary_actuator
+    exec_class: rt
+    compatible: "generic,mit-can-actuator"
+    safety_critical: true
+    required_for_start: true
+    enable_confirm_timeout_ms: 200
+    motor_specs: { gear_ratio: 18.0, encoder_bits: 14, rated_effort: 20.0, peak_effort: 48.0, max_velocity: 18.0 }
+    mechanical_limits: [-1.75, 1.75]
+    limits: { effort_limit: 36.0, velocity_limit: 15.0, pos_gain: [60.0, 2.5] }
+    can:
+      frame_format: standard
+      rx_id_offset: 0x100
+      mit_bounds: { pos_rad: [-12.5, 12.5], vel_rad_s: [-30.0, 30.0], torque_nm: [-48.0, 48.0], kp: [0.0, 500.0], kd: [0.0, 5.0] }
+
+  serial_power_v1:
+    class: power_board
+    exec_class: peripheral
+    compatible: "generic,power-board-v1"
+    safety_critical: false
+    required_for_start: true
+    serial_protocol: { status_channel: 0x01, query_period_ms: 100, rail_ctrl_channel: 0x05, led_channel: 0x02, fan_channel: 0x06, rail_initial: {} }
+
+devices:
+  - { name: wheel_left_m,  profile: cia402_servo_wheel, bus: ec_main, direction: 1,  ethercat: { alias: 0, position: 1 }, limits: { effort_limit: 50.0, velocity_limit: 18.0 } }
+  - { name: wheel_right_m, profile: cia402_servo_wheel, bus: ec_main, direction: -1, ethercat: { alias: 0, position: 2 }, limits: { effort_limit: 50.0, velocity_limit: 18.0 } }
+  - { name: waist_lift_m,  profile: cia402_servo_lift,  bus: ec_main, direction: 1,  ethercat: { alias: 0, position: 3 }, limits: { pos_limit: [-0.04, 0.30], effort_limit: 120.0 } }
+  - { name: arm_shoulder_m, profile: mit_can_medium, bus: can_upper, direction: 1, can: { can_id: 0x20, rx_id_offset: 0x10 }, limits: { pos_limit: [-1.5, 1.5], effort_limit: 32.0 } }
+  - name: power_main
+    profile: serial_power_v1
+    bus: serial_power
+    batteries:
+      - { name: battery_left, channel_instance: battery_l, channel: 0x03, presence: required, query_period_ms: 200, required_for_start: true }
+
+actuator_groups:
+  - name: lower
+    domain: lower
+    fault_scope: global
+    state_ring_depth: 16
+    cmd_ring_depth: 16
+    cmd_timeout_ms: 30
+    cmd_timeout_action: fault
+    slots:
+      - { slot: 0, joint_name: wheel_left_joint,  source: direct, ref: wheel_left_m,  direction: 1,  ignore: false }
+      - { slot: 1, joint_name: wheel_right_joint, source: direct, ref: wheel_right_m, direction: -1, ignore: false }
+      - { slot: 2, joint_name: waist_lift_joint,  source: direct, ref: waist_lift_m,  direction: 1,  ignore: false }
+    groups:
+      - { name: drive, start_slot: 0, count: 2 }
+      - { name: lift,  start_slot: 2, count: 1 }
+  - name: upper
+    domain: upper
+    fault_scope: local
+    state_ring_depth: 16
+    cmd_ring_depth: 16
+    cmd_timeout_ms: 100
+    cmd_timeout_action: hold
+    slots:
+      - { slot: 0, joint_name: arm_shoulder_joint, source: direct, ref: arm_shoulder_m, direction: 1, ignore: false }
+
+channel_bindings:
+  power: { ring_depth: 4, slots: [{ slot: 0, role: main, ref: power_main }] }

@@ -1,0 +1,7 @@
+/* cord-simd 物理引擎动态插件唯一导出符号白名单（隐藏全部内部符号） */
+CORD_SIM_PLUGIN_0.1 {
+    global:
+        cord_sim_backend_plugin_entry;
+    local:
+        *;
+};
