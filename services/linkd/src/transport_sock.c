@@ -22,6 +22,7 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 
 #define SOCK_ADDR_MAX 64u
@@ -117,6 +118,9 @@ static void set_nodelay(int fd, uint32_t is_ctrl) {
         int one = 1;
         int tos = SOCK_CTRL_DSCP_EF;
         (void)setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, (socklen_t)sizeof(one));
+#ifdef TCP_QUICKACK
+        (void)setsockopt(fd, IPPROTO_TCP, TCP_QUICKACK, &one, (socklen_t)sizeof(one));
+#endif
         (void)setsockopt(fd, IPPROTO_IP, IP_TOS, &tos, (socklen_t)sizeof(tos));
     }
 }
@@ -831,7 +835,7 @@ static int32_t sock_recv_poll(void* vctx, uint32_t lane_idx, uint32_t budget, ui
         int listen_pos = -1;
         int in_pos = -1;
         int conn_pos = -1;
-        int wait_ms = (frames == 0u) ? (int)timeout_ms : 0;
+        uint32_t wait_spec = (frames == 0u) ? timeout_ms : 0u;
         int pr;
         int old_in_fd;
 
@@ -867,7 +871,15 @@ static int32_t sock_recv_poll(void* vctx, uint32_t lane_idx, uint32_t budget, ui
         if (pcount == 0u) {
             return (frames == 0u) ? CORD_ERR_IO : (int32_t)frames;
         }
-        pr = poll(pfds, (nfds_t)pcount, wait_ms);
+        if ((wait_spec & CORD_LINKD_TIMEOUT_US_FLAG) != 0u) {
+            uint32_t wait_us = wait_spec & 0x7FFFFFFFu;
+            struct timespec ts;
+            ts.tv_sec = (time_t)(wait_us / 1000000u);
+            ts.tv_nsec = (long)((wait_us % 1000000u) * 1000u);
+            pr = ppoll(pfds, (nfds_t)pcount, &ts, NULL);
+        } else {
+            pr = poll(pfds, (nfds_t)pcount, (int)wait_spec);
+        }
         if (pr < 0) {
             if (errno == EINTR) {
                 continue;

@@ -362,11 +362,27 @@ int main(int argc, char** argv) {
     }
 
     int32_t step_rc = CORD_OK;
+    uint64_t prev_activity = 0u;
+    uint64_t last_active_ns = cord_now_mono_ns();
+    uint32_t next_timeout = CORD_LINKD_TIMEOUT_US(150u);
     while (g_stop_requested == 0) {
-        step_rc = cord_linkd_core_step(core, 2u);
+        step_rc = cord_linkd_core_step(core, next_timeout);
         if (step_rc != CORD_OK) {
             std::fprintf(stderr, "cord-linkd: 事件循环错误 rc=%d\n", step_rc);
             break;
+        }
+        const cord_linkd_stats_t* cur_st = cord_linkd_core_stats(core);
+        const uint64_t cur_activity =
+            (cur_st != nullptr) ? (cur_st->frames_tx + cur_st->frames_rx) : prev_activity;
+        if (cur_activity != prev_activity) {
+            prev_activity = cur_activity;
+            last_active_ns = cord_now_mono_ns();
+            /* 活跃突发期零休眠连拍，彻底消除 2ms 轮询地板 */
+            next_timeout = 0u;
+        } else {
+            const uint64_t idle_ns = cord_now_mono_ns() - last_active_ns;
+            /* 20ms 内有流量用 150us ppoll（入包 5us 内硬件唤醒、本地 SHM 导出最坏 <=150us）；长空闲退避至 1ms */
+            next_timeout = (idle_ns < 20000000ULL) ? CORD_LINKD_TIMEOUT_US(150u) : CORD_LINKD_TIMEOUT_US(1000u);
         }
     }
     rc = cord_linkd_core_shutdown(core, 2000u);

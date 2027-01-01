@@ -26,6 +26,10 @@ extern "C" {
 #define CORD_LINKD_NAPI_BUDGET_BULK 4u
 #define CORD_LINKD_KEY_MAX 128u
 
+/* 微秒超时编码位：最高位为 1 时低 31 位表示微秒（供 ppoll 亚毫秒唤醒），否则表示毫秒（向后兼容） */
+#define CORD_LINKD_TIMEOUT_US_FLAG 0x80000000u
+#define CORD_LINKD_TIMEOUT_US(us) (CORD_LINKD_TIMEOUT_US_FLAG | ((uint32_t)(us) & 0x7FFFFFFFu))
+
 typedef void (*cord_link_on_drop_fn)(void* arg);
 
 /**
