@@ -1,96 +1,124 @@
-# CordOS（`cord` · 通用开源分布式机器人操作系统）
+# CordOS (`cord`)
 
 > **AI 是大脑，CordOS 是机器人的脊髓。**
-> 开源协议：**Apache-2.0**（见 [LICENSE](LICENSE)） · 协同生态：[cord](https://github.com/Aurobear/cord) · [cord-bsp](https://github.com/Aurobear/cord-bsp) · [cord-firmware](https://github.com/Aurobear/cord-firmware)
-> 状态：六大根域（`base/`、`hal/`、`services/`、`bridges/`、`ports/`、`tools/`）全部核心模块已就位，通过 x86_64/ASan/TSan/ARM64/`ports/rtos` 离线门禁与 `frdm-imx95`（`PREEMPT_RT`）实板联调与压测。
+> 面向分布式异构机器人的开源实时通信与硬件安全底座：全栈纯 C11/C++20 零 Python、单机 / 跨核 / 跨板统一稳定 C ABI（`libcord`）、1kHz 硬实时路径零网络污染。
 
-面向分布式异构机器人的通用开源统一平台：**硬件与上层彻底解耦、全栈纯 C11/C++20 零 Python、单机 / 跨核 / 跨板只暴露唯一一套稳定 C ABI（`libcord`）、1kHz 硬实时零网络污染。**
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-完整架构与模块级约束文档入口：**[docs/README.md](docs/README.md)**。
-
----
-
-## 快速上手：根目录构建与门禁（容器内 x86_64 / ARM64 交叉编译）
-
-以下命令均直接在仓库根目录执行（构建产物落在 `build/cord/`，不污染源码树）：
-
-```sh
-# x86_64 原生配置、编译、单测与门禁
-make x86_dev_defconfig
-make build                      # cmake + ninja，产物位于 build/cord/x86_64
-make test                       # ctest（含 base/hal/services/bridges/tools 全套单测）
-sh scripts/check_style.sh       # 零 Python / 零堆分配 / 裸 assert 等轻量规范巡检
-sh scripts/check_link_purity.sh build/cord/x86_64/install
-
-# 一键串联配置 + 构建 + 安装 + ctest + 两个门禁脚本
-make check
-
-# ARM64 交叉编译（需容器内已安装 aarch64-linux-gnu 交叉工具链）
-make frdm_imx95_defconfig
-make install-arm64              # 先编宿主 cord-rdtc，再交叉编译并安装至 build/cord/arm64/install
-                                # 末尾自动执行 check_link_purity.sh build/cord/arm64/install
-```
-
-> 交叉构建时 `--emit-abi-check` 等代码生成步骤由宿主机原生 `cord-rdtc` 执行（`make arm64` 自动注入 `CORD_RDTC_HOST_BIN`），不会直接运行 ARM64 ELF。
+协同开源生态：**[cord](https://github.com/Aurobear/cord)**（核心 OS 与通信底座，本仓） · **[cord-bsp](https://github.com/Aurobear/cord-bsp)**（Linux 跨核内核模块与板级支持） · **[cord-firmware](https://github.com/Aurobear/cord-firmware)**（Zephyr RTOS 实时核固件）
 
 ---
 
-## 一、五层长期技术演进蓝图（北极星）
+## 为什么选择 CordOS
 
-| 演进层级 | 未来终态架构 | 解决的核心痛点 | 当前工程现实与过渡方案 |
-| :--- | :--- | :--- | :--- |
-| **1. 硬件与通信层** | 车规级单芯片异构域控（大算力 NPU/GPU + 大核 CPU + 实时核）+ TSN 一网到底 + 关节模组自描述即插即用 | 消灭“x86 + 算力盒”跨机延迟，终结 EtherCAT / CAN / 485 总线割裂与手动配表 | 分层混用：关节层 3–5 年内继续用低成本、生态成熟的 **IgH EtherCAT + SocketCAN/CAN-FD + Serial**；TSN 优先用于板间/多机骨干网；x86 + Orin 双板向高算力单域控演进 |
-| **2. 基础内核层** | AMP / Hypervisor 混合关键级架构：Linux（AI 与应用域）+ RTOS（硬实时控制与安全域）物理隔离，核间走零拷贝共享内存 | 彻底隔离 Linux 内核抖动、中断干扰和崩溃风险，实现安全降级与秒级启动 | **纯 Linux（`PREEMPT_RT` + `isolcpus`）为一等默认形态**（覆盖当前主流单机/双板全 Linux 分层部署）；面向未来车规级高算力异构域控可选开 `CONFIG_CORD_IC_SHM=y`，由 RTOS 实时核经 **门铃/OpenAMP + Non-Cacheable 共享区（`ic_shm`）** 与 Linux 协同（本仓以 `frdm-imx95` 作低成本跨核机制验证板） |
-| **3. 机器人应用层 OS / 跨机运行时** | 统一分布式通信底座 + 确定性硬件安全域（RDT 设备树 + 无锁共享内存 + 透明跨机透传 + 全局安全守护） | 彻底解耦异构硬件、电机数量与上层业务；消灭 ROS 2 / DDS 内部性能开销与多套 SDK 割裂，实现单机/跨核/跨机无缝切换 | **自主研发 CordOS“两层一底座”（零 AimRT / 零 Python 依赖）**：底层用原生 C/C++ `cord-rdtc` + `alignas(64)` 128B/256B 对齐无锁共享内存（`local_shm` / 可选 `ic_shm`）吞掉总线差异；跨板用非隔离核 **C11 + `zenoh-c` 纯字节透传（`cord-linkd`）** 替代 DDS，ROS 2 退居旁路（`cord-ros2d`）作为外部 SDK 桥接 |
-| **4. 算法与控制层** | 快慢双系统隐空间原生融合（LLM/JEPA 慢思考 + 高频 RL/WBC 快执行）+ 确定性“安全笼”（数学/硬件级防撞限幅） | 打破大模型几百毫秒延迟与底层 1kHz 运控的频率鸿沟，防止神经网络“幻觉”带来的物理安全风险 | 三级异步流水线：上层 VLA/JEPA（10–30Hz）输出 `Action Chunk` → 底层 RL/WBC（50–500Hz）跟踪 → 共享内存 + 伺服（1kHz+）执行；中间硬加 **`SafetyCage` 安全笼**与基于单调序号的陈旧数据看门狗 |
-| **5. 研发与编译范式** | 仿真与世界模型成为“跨平台编译器”：输入本体模型（URDF）与任务目标，自动蒸馏生成适配该本体的端侧策略权重 | 解决硬件构型异构导致“换一台机器就要重写驱动适配与重调运控参数”的顽疾 | 配置驱动 + Sim2Real：底层靠 RDT + 统一 `libcord` 实现换机与真机/多引擎仿真（`cord-simd`）切换免改代码；上层逐步用仿真强化学习替代部分手工编写的传统运控代码 |
+1. **硬件与上层彻底解耦**：用声明式 RDT（`robot.yaml` + `deploy.yaml`）和统一 `hal/` 设备模型屏蔽 EtherCAT、SocketCAN、Serial 与电机/构型差异；换机器人或切换真机/仿真，上层控制与 AI 进程零改码。
+2. **本地无锁共享内存，消灭 DDS 热路径开销**：1kHz 关节/IMU/力传感器走 `SNAPSHOT_RING`（单写多读无锁快照），相机/点云走 `BLOB_POOL`（同机端到端零整帧拷贝），控制面走 8 槽 `SVC_RING`（槽 0 专留急停，崩溃自动清槽）。
+3. **跨形态唯一 C ABI**：单机 `local_shm`、Linux ↔ RTOS 跨核 `ic_shm`（零 ARM64 RMW 指令）、跨板 `cord-linkd`（纯 C11 双车道 UDP CTRL + TCP BULK/SVC），全部暴露同一套 `<cord/*.h>` 接口，不绑架应用 `main()`。
+4. **确定性安全笼（`SafetyCage`）**：多域独立 6 态 FSM、局部故障不连坐承重域、`ESTOP` 终态无出边、故障禁止自愈、两阶段原子标零。
+5. **零 Python、易打包部署**：原生 C++20 `cord-rdtc` 编译器 + 纯 CMake/Ninja 构建 + `libcord.pc` / `find_package(cord)` + 一键生成 `.tar.gz` 与 `.deb`。
 
 ---
 
-## 二、CordOS 架构总览（“两层一底座”）
+## 架构总览
 
-![CordOS 全景分层与配置驱动架构图](docs/01-overview/images/cordos-architecture.svg)
+![CordOS 全景分层与配置驱动架构图](docs/architecture/images/cordos-architecture.svg)
 
 ```text
-================================================================================
-[上层应用与工具层]  全员只认唯一入口 libcord (Channel + Service)，不绑架 main()
-================================================================================
-  |-- 1kHz 硬实时运控 (WBC / MPC / 高频 RL)     C11 / C++20 / Rust，进程内零网络库
-  |-- 10-200Hz AI / VLA / 视觉 / 雷达 / 规划    C++20 直连（核心零 Python；外部语言可按 C ABI 自行绑定）
-  |-- 标配工具、外设与旁路桥                    cordctl / cord-record(MCAP) / cord-periphd / cord-ros2d
-        |
-        |   唯一稳定 C ABI: <cord/*.h> (Channel + Service + 1024B 多域安全页 + manifest 自省)
-        v
-================================================================================
-[统一通信与状态底座]  base/libcord/ —— 通信语义与传输介质彻底解耦
-================================================================================
-  |-- local_shm    /run/cord/{shm,locks}/ 纯 C11 无锁 SHM (192B头 / 1024B多域安全页 / Actuator Groups / Blob / 8槽RPC)
-  |-- ic_shm       Linux <-> 实时核 RTOS 同布局 (可选 CONFIG_CORD_IC_SHM=y，面向车规级异构域控，无 RMW 32位屏障)
-  `-- cord-linkd   独立进程 services/linkd/ · 非隔离核可选 · C11+zenoh-c 双车道纯字节透传(零翻译 + manifest 同步)
-        ^
-        v
-================================================================================
-[确定性多域硬件安全域]  Peer Domains: services/hald/ (Linux，默认) <-> ports/rtos/ (可选 RTOS 实时核)
-================================================================================
-  |-- RDT 与原生编译器      base/rdt/: robot.yaml(domains/groups/profiles) + deploy.yaml + C++20 cord-rdtc + 原子标定盘
-  |-- HalDomain / SafetyCage 每域独立 6 态 FSM + local/global 联锁 + 48 项保护 + 三段式静默排空
-  |-- 统一硬件抽象层 (hal/)  单向头 bus.h -> driver.h -> device.h(cord_hal_device_t) -> transform.h + drivers/ + bus/
-  `-- HardwareBackend 接缝  RealBackend(igh/socketcan/serial) | MockBackend | SimBridgeBackend -> bridges/simd/ (cord-simd)
+cord/
+├── base/        # contracts (ABI 真相源) · libcord (C11 通信库) · rdt (cord-rdtc 编译器与示例)
+├── hal/         # 单向头 bus->driver->device/transform · core (零 POSIX 纯核心) · drivers · bus
+├── services/    # cord-hald (1kHz 硬件安全域) · cord-periphd (非 RT 外设) · cord-linkd (跨板网桥)
+├── bridges/     # cord-simd (仿真进程) · cord-ros2d (可选旁路 ROS 2 桥，默认关闭)
+├── ports/       # rtos/ (芯片无关 RTOS 导出，含 zephyr/module.yml)
+├── tools/       # cordctl (观测/解码/RPC) · cord-record (MCAP 录包) · benchmarks (S1–S4 压测)
+├── examples/    # 下游独立接入示例 (hello_joint_reader C11 · minimal_pd_ctrl C++20)
+└── packaging/   # systemd · tmpfiles.d · udev · CPack (.tar.gz / .deb)
 ```
 
 ---
 
-## 三、约束文档导航与演进阶段
+## 实板性能摘要（NXP FRDM-i.MX95 · ARM64 `PREEMPT_RT`）
 
-| 目录 / 文档 | 权威内容 |
+以下数据均在真实硬件（6× Cortex-A55，`Linux 7.2.8-rt5+ PREEMPT_RT`，CPU 5 隔离核，真实 `/dev/shm` tmpfs）实测获得；完整测试条件与容器基线见 [tools/benchmarks/BASELINE.md](tools/benchmarks/BASELINE.md)。
+
+| 场景 | 工况 | 完整性 | 实测延迟分位（P50 / P99 / Max） |
+| :--- | :--- | :--- | :--- |
+| **本机 1kHz 运控（S1 30s）** | 32 关节（4KB）1kHz 稳态 30,000 帧 | 0 missed · 0 tears | `wbc`: **28.7 / 61.7 / 106.6 µs** |
+| **100 自由度三域隔离（S1）** | 36 轴 1kHz + 32 轴 500Hz + 32 轴 200Hz，注入局部 `FAULT` | 0 missed · 局部故障零连坐 | `lower_1khz`: **59.7 / 152.8 / 188.7 µs** |
+| **6 MB 图像零拷贝（S2）** | 6 MB × 30 Hz 双消费者零拷贝租约 | 0 missed · 0 corrupt · 零堆增长 | `acquire`: **2.5–3.2 / 3.1–3.8 µs** |
+| **本机 8 槽 RPC（S4）** | 1000 次串行 + 7/8 线程并发 + `SIGKILL` 槽回收 | 0 BUSY · 0 泄漏 | 串行 RTT: **32.0 / 44.5 / 65.8 µs** |
+| **1 Gbps 有线跨机 `cord-linkd`** | Ubuntu x86_64 ↔ FRDM-i.MX95（直连网线 ping 150 µs） | 1000× RPC + 3000× CTRL + 256KB×30Hz BULK 零丢帧 | 跨机 RPC RTT: **672.8 / 924.2 / 1263.9 µs**（单向 P50 **336 µs**） |
+| **A55 ↔ M7 跨核 `ic_shm`** | Cortex-M7 Zephyr 1024 Hz → A55 `/dev/cord_ic_shm0` | 5,000 帧 1023.95 Hz · 0 missed · 0 RMW | 帧间隔 **0.977 / 0.980 ms**（跨核 p99 抖动 **3 µs**） |
+| **三端 1 Gbps 联调** | M7 1024 Hz → A55 `cord-linkd` → Ubuntu x86_64 | 3,000 帧 1024.0 Hz · 0 missed · 0 crc_err | 帧间隔 **0.969 / 1.19 ms** |
+
+---
+
+## 5 分钟快速上手
+
+### 1. 编译、安装与运行门禁
+
+```sh
+# 原生 x86_64 配置、编译、安装与全套单测
+make x86_dev_defconfig
+make check
+
+# 生成可分发安装压缩包与 Debian 包（.tar.gz + .deb）
+make package-x86
+
+# 交叉编译并打包 ARM64（需要 aarch64-linux-gnu 工具链）
+make frdm_imx95_defconfig
+make install-arm64
+make package-arm64
+```
+
+### 2. 跑一个本地 1kHz `Mock` 闭环
+
+```sh
+export CORD_RUNTIME_DIR=/dev/shm/cord-demo
+export PATH=$PWD/build/cord/x86_64/install/bin:$PATH
+mkdir -p "$CORD_RUNTIME_DIR" /tmp/cord-demo/cfg
+cp -r base/rdt/examples/minimal_quadruped/* /tmp/cord-demo/cfg/
+sed -i 's/backend: real/backend: mock/g' /tmp/cord-demo/cfg/deploy.yaml
+
+# 1. 编译内置 12 轴四足示例配置
+cord-rdtc compile \
+  --robot /tmp/cord-demo/cfg/robot.yaml \
+  --deploy /tmp/cord-demo/cfg/deploy.yaml \
+  --abi-slots base/contracts/abi_slots.json \
+  --out /tmp/cord-demo/resolved_rdt.json
+
+# 2. 启动 1kHz Mock 硬件安全域（另一个终端执行下方观测命令）
+cord-hald --rdt /tmp/cord-demo/resolved_rdt.json --backend mock
+
+# 3. 实时观测安全页、通道帧率与解码后的关节状态
+cordctl status
+cordctl chan list
+cordctl chan hz cord/actuator/main/state --window 1000 --count 3
+cordctl watch cord/actuator/main/state --decode --count 2
+```
+
+### 3. 下游应用接入示例
+
+安装完成后，任意外部 C11 / C++20 工程可直接通过 `find_package(cord CONFIG REQUIRED)` 或 `pkg-config libcord` 链接，参见两个独立可编译示例：
+- [examples/hello_joint_reader](examples/hello_joint_reader/)（C11 零拷贝读取关节状态与安全页）
+- [examples/minimal_pd_ctrl](examples/minimal_pd_ctrl/)（C++20 最小闭环 PD 控制写入）
+
+---
+
+## 文档导航
+
+完整索引见 **[docs/README.md](docs/README.md)**：
+
+| 主题 | 文档 |
 | :--- | :--- |
-| [docs/README.md](docs/README.md) | 唯一文档总导览、初次阅读路径与变更纪律 |
-| [docs/01-overview/](docs/01-overview/architecture.md) | 总体架构（`architecture.md` + 全景 SVG）、[术语表](docs/01-overview/glossary.md)、[线程与时间域模型](docs/01-overview/thread-and-timing.md)（+ 线程数据流 SVG） |
-| [docs/02-contracts/](docs/02-contracts/libcord-abi.md) | 跨模块稳定契约：[RDT 配置规范](docs/02-contracts/rdt-spec.md)（18 条不变量）、[libcord 纯 C11 ABI](docs/02-contracts/libcord-abi.md)（37 API / POD / 安全页）、[全栈错误码与诊断](docs/02-contracts/error-and-diag.md)、[BSP 职责边界契约](docs/02-contracts/bsp-contract.md) |
-| [docs/03-modules/](docs/03-modules/hal/README.md) | 按 6 大根域模块一一对应的设计与约束卡：[libcord](docs/03-modules/libcord.md) · [rdt](docs/03-modules/rdt.md) · [hal](docs/03-modules/hal/README.md)（含 [plugin-abi](docs/03-modules/hal/plugin-abi.md) & [safety-cage](docs/03-modules/hal/safety-cage.md) + 状态机 SVG）· [linkd](docs/03-modules/linkd.md) · [periphd](docs/03-modules/periphd.md) · [tools](docs/03-modules/tools.md) · [sim-and-bridges](docs/03-modules/sim-and-bridges.md) |
-| [docs/04-standards/](docs/04-standards/engineering-gates.md) | 全仓规范与门禁：[接口与风格](docs/04-standards/interface-and-style.md) · [C11](docs/04-standards/coding-c11.md) · [C++20](docs/04-standards/coding-cpp20.md) · [实时与安全](docs/04-standards/realtime-and-safety.md) · [工程门禁与压测](docs/04-standards/engineering-gates.md) · [评审与测试](docs/04-standards/review-and-testing.md) · [文档编写约定](docs/04-standards/doc-writing-guide.md) 及 4 篇任务开发范式 |
-| [docs/05-tracking/](docs/05-tracking/risks.md) | 动态工程台账：[风险台账](docs/05-tracking/risks.md)（R1–R10）· [全局技术债](docs/05-tracking/TODO.md) |
+| **上手与部署** | [5 分钟快速上手](docs/guide/quickstart.md) · [安装、打包与部署](docs/guide/install-deploy.md) · [上层应用接入](docs/guide/app-integration.md) |
+| **组网与跨核** | [多机跨板通信（`cord-linkd`）](docs/guide/networking.md) · [异构跨核与 RTOS（`ic_shm`）](docs/guide/intercore-rtos.md) |
+| **架构与安全** | [总体架构与术语](docs/architecture/overview.md) · [HAL 与安全笼](docs/architecture/hal-and-safety.md) · [守护进程与工具](docs/architecture/daemons-tools.md) |
+| **契约参考** | [libcord C11 ABI](docs/reference/libcord-abi.md) · [RDT 配置规范](docs/reference/rdt-config.md) · [HAL 插件 ABI](docs/reference/hal-plugin-abi.md) · [错误码索引](docs/reference/error-codes.md) · [BSP 边界](docs/reference/bsp-boundary.md) |
+| **参与贡献** | [CONTRIBUTING.md](CONTRIBUTING.md) · [编码规范与门禁](docs/contributing/coding-and-gates.md) · [扩展开发指南](docs/contributing/extending.md) · [工程状态与风险](docs/contributing/status-and-risks.md) |
 
-- 机器格式与静态分析基线：[.clang-format](.clang-format) · [.clang-tidy](.clang-tidy)
-- 构建环境与仓库执行约束：[AGENTS.md](AGENTS.md)
-- 版本管理：默认主分支 `main`，许可协议见 [LICENSE](LICENSE)；`build/`、本地环境和凭据不提交。
+---
+
+## 许可协议
+
+本项目采用 [Apache License 2.0](LICENSE) 开源；其中可选 EtherCAT 插件 `libcord-bus-igh.so` 仅在启用 IgH 时以动态库方式经 `dlopen` 加载 `libethercat.so`（LGPLv2.1），核心代码不链接任何 GPL/LGPL 静态代码。

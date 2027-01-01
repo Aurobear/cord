@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="cordos-thread-root" viewBox="0 0 1280 680" width="1280" height="680" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="cordos-thread-title cordos-thread-desc">
+<title id="cordos-thread-title">CordOS 线程模型、CPU 核隔离与无锁数据流</title>
+<desc id="cordos-thread-desc">CordOS 实时隔离核与非隔离杂务核的线程划分、调度策略及跨核无锁交互通道。</desc>
+<defs>
+  <style>#cordos-thread-root { font-family: 'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif; } #cordos-thread-root .wrap { overflow-x: auto; padding: 16px; }</style>
+  <marker id="cordos-thread-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#475569"/></marker>
+  <marker id="cordos-thread-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+  <marker id="cordos-thread-arrow-blue" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2b59c3"/></marker>
+</defs>
+<rect x="0" y="0" width="1280" height="680" fill="#ffffff"/>
+<text x="28" y="36" font-size="18" font-weight="700" fill="#2d3142" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">CordOS 线程模型、CPU 核隔离与无锁数据流</text>
+<text x="28" y="56" font-size="11.5" font-weight="400" fill="#64748b" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">左右物理核隔离（INV-12）：左侧隔离核 SCHED_FIFO 零分配零锁闭环；右侧非隔离核承载 RPC、跨板网桥、外设与录包</text>
+<rect x="28" y="76" width="568" height="536" rx="8" fill="#fdf4f1" stroke="#bf4520" stroke-width="1" stroke-dasharray="5,4"/>
+<text x="40" y="96" font-size="11" font-weight="700" fill="#bf4520" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">实时隔离核 · isolated_cpus（SCHED_FIFO 88–95 · mlockall · 零分配/零锁）</text>
+<rect x="684" y="76" width="568" height="536" rx="8" fill="#f3f6fc" stroke="#2b59c3" stroke-width="1" stroke-dasharray="5,4"/>
+<text x="696" y="96" font-size="11" font-weight="700" fill="#2b59c3" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">非隔离杂务核 · housekeeping_cpus（SCHED_OTHER · 异步控制与生态）</text>
+<line x1="220" y1="208" x2="220" y2="256" stroke="#bf4520" stroke-width="1.5" marker-end="url(#cordos-thread-arrow-accent)"/>
+<line x1="404" y1="256" x2="404" y2="208" stroke="#475569" stroke-width="1.5" marker-end="url(#cordos-thread-arrow)"/>
+<line x1="174" y1="408" x2="174" y2="456" stroke="#475569" stroke-width="1.5" marker-end="url(#cordos-thread-arrow)"/>
+<line x1="450" y1="408" x2="450" y2="456" stroke="#475569" stroke-width="1.5" marker-end="url(#cordos-thread-arrow)"/>
+<path d="M 704 168 L 648 168 Q 640 168 640 176 L 640 288 Q 640 296 632 296 L 576 296" fill="none" stroke="#2b59c3" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#cordos-thread-arrow-blue)"/>
+<line x1="576" y1="336" x2="704" y2="336" stroke="#475569" stroke-width="1.5" marker-end="url(#cordos-thread-arrow)"/>
+<path d="M 576 376 L 632 376 Q 640 376 640 384 L 640 516 Q 640 524 648 524 L 704 524" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#cordos-thread-arrow)"/>
+<rect x="188.0" y="225.0" width="64" height="14" rx="2" fill="#fdf4f1"/>
+<text x="220.0" y="235.2" font-size="9.0" font-weight="600" fill="#bf4520" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">AppCmdPDI</text>
+<rect x="375.5" y="225.0" width="57" height="14" rx="2" fill="#fdf4f1"/>
+<text x="404.0" y="235.2" font-size="9.0" font-weight="600" fill="#475569" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">StatePDI</text>
+<rect x="142.5" y="425.0" width="63" height="14" rx="2" fill="#fdf4f1"/>
+<text x="174.0" y="435.2" font-size="9.0" font-weight="600" fill="#475569" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">PDO 直读写</text>
+<rect x="425.5" y="425.0" width="49" height="14" rx="2" fill="#fdf4f1"/>
+<text x="450.0" y="435.2" font-size="9.0" font-weight="600" fill="#475569" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">无锁邮箱</text>
+<rect x="602.0" y="225.0" width="76" height="14" rx="2" fill="#ffffff"/>
+<text x="640.0" y="235.2" font-size="9.0" font-weight="600" fill="#2b59c3" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">HalCtrlQueue</text>
+<rect x="604.0" y="329.0" width="72" height="14" rx="2" fill="#ffffff"/>
+<text x="640.0" y="339.2" font-size="9.0" font-weight="600" fill="#475569" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">SHM / 安全页</text>
+<rect x="603.5" y="443.0" width="73" height="14" rx="2" fill="#ffffff"/>
+<text x="640.0" y="453.2" font-size="9.0" font-weight="600" fill="#475569" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">只读快照/日志</text>
+<rect x="48" y="112" width="528" height="96" rx="6" fill="#fafafa" stroke="#2d3142" stroke-width="1.2"/>
+<rect x="58" y="120" width="50" height="15" rx="2" fill="#2d3142"/>
+<text x="83.0" y="130.5" font-size="8.5" font-weight="600" fill="#ffffff" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">1kHz RT</text>
+<text x="116" y="132" font-size="12" font-weight="700" fill="#2d3142" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">上层运控主线程 (WBC / MPC / RL)</text>
+<line x1="60" y1="142" x2="564" y2="142" stroke="#e2e8f0" stroke-width="0.9"/>
+<text x="62" y="160" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">进程内零网络库，读 StatePDI 写常驻 AppCmdPDI (零 open/mmap)</text>
+<text x="62" y="177" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">启动期完成 mlockall 与栈预触碰，热循环零堆分配与阻塞 syscall</text>
+<rect x="48" y="256" width="528" height="152" rx="6" fill="#fdf4f1" stroke="#bf4520" stroke-width="1.6"/>
+<rect x="58" y="264" width="58" height="15" rx="2" fill="#bf4520"/>
+<text x="87.0" y="274.5" font-size="8.5" font-weight="600" fill="#ffffff" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">单线程独占</text>
+<text x="124" y="276" font-size="12" font-weight="700" fill="#bf4520" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">cord-hald · MasterLoop (每 HalDomain 独占一核)</text>
+<line x1="60" y1="286" x2="564" y2="286" stroke="#e2e8f0" stroke-width="0.9"/>
+<text x="62" y="304" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">Step 1–4: 物理读 -&gt; FK -&gt; SafetyCage 保护与两级联锁 -&gt; 写 StatePDI</text>
+<text x="62" y="321" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">Step 5–9: 零 syscall 读 AppCmdPDI -&gt; 限幅/IK/软件 MIT -&gt; 物理写</text>
+<text x="62" y="338" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">单线程独占 SafetyCage (零内部互斥锁)，独占写安全页自身 64B 槽</text>
+<text x="62" y="355" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">禁 malloc/new/日志格式化/无限自旋；信号 handler 仅写 sig_atomic_t</text>
+<rect x="48" y="456" width="252" height="136" rx="6" fill="#fafafa" stroke="#2d3142" stroke-width="1.2"/>
+<rect x="58" y="464" width="44" height="15" rx="2" fill="#2d3142"/>
+<text x="80.0" y="474.5" font-size="8.5" font-weight="600" fill="#ffffff" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">SYNC</text>
+<text x="110" y="476" font-size="12" font-weight="700" fill="#2d3142" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">同步 EC 周期与网卡 IRQ</text>
+<line x1="60" y1="486" x2="288" y2="486" stroke="#e2e8f0" stroke-width="0.9"/>
+<text x="62" y="504" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">libcord-bus-igh.so 直挂主拍</text>
+<text x="62" y="520.5" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">网卡关 GRO/LRO/TSO/EEE 卸载</text>
+<text x="62" y="537" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">设备 IRQ 与 ksoftirqd 绑同核</text>
+<text x="62" y="553.5" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">DC PLL 同步节拍</text>
+<rect x="324" y="456" width="252" height="136" rx="6" fill="#fafafa" stroke="#2d3142" stroke-width="1.2"/>
+<rect x="334" y="464" width="45" height="15" rx="2" fill="#2d3142"/>
+<text x="356.5" y="474.5" font-size="8.5" font-weight="600" fill="#ffffff" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">ASYNC</text>
+<text x="387" y="476" font-size="12" font-weight="700" fill="#2d3142" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">CAN / Serial RT RX &amp; TX</text>
+<line x1="336" y1="486" x2="564" y2="486" stroke="#e2e8f0" stroke-width="0.9"/>
+<text x="338" y="504" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">rx_thread 独占 driver.rx_ctx</text>
+<text x="338" y="520.5" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">tx_thread 独占 driver.tx_ctx</text>
+<text x="338" y="537" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">4 槽无锁 DevRx/TxMailbox</text>
+<text x="338" y="553.5" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">回执 actual_sent_mode/disable</text>
+<rect x="704" y="112" width="528" height="108" rx="6" fill="#f3f6fc" stroke="#2b59c3" stroke-width="1.2"/>
+<rect x="714" y="120" width="44" height="15" rx="2" fill="#2b59c3"/>
+<text x="736.0" y="130.5" font-size="8.5" font-weight="600" fill="#ffffff" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">控制面</text>
+<text x="766" y="132" font-size="12" font-weight="700" fill="#2b59c3" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">cord-hald · ControlServiceHost (独占 cord/sys/control/rpc)</text>
+<line x1="716" y1="142" x2="1220" y2="142" stroke="#e2e8f0" stroke-width="0.9"/>
+<text x="718" y="160" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">监听 8 槽 SVC_RING，按 op + domain 路由，128 槽有界幂等去重环</text>
+<text x="718" y="177" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">执行 5 步断电原子写 calibration.json、非阻塞 SDO 与日志异步格式化</text>
+<text x="718" y="194" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">与 MasterLoop 仅经 16 槽 SPSC HalCtrlQueue 与无锁 FaultJournal 交互</text>
+<rect x="704" y="256" width="252" height="152" rx="6" fill="#f3f6fc" stroke="#2b59c3" stroke-width="1.2"/>
+<rect x="714" y="264" width="44" height="15" rx="2" fill="#2b59c3"/>
+<text x="736.0" y="274.5" font-size="8.5" font-weight="600" fill="#ffffff" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">跨板</text>
+<text x="766" y="276" font-size="12" font-weight="700" fill="#2b59c3" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">cord-linkd (双车道网桥)</text>
+<line x1="716" y1="286" x2="944" y2="286" stroke="#e2e8f0" stroke-width="0.9"/>
+<text x="718" y="304" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">z_open() 前锁非隔离核自检</text>
+<text x="718" y="320.5" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">CTRL(:7447) + BULK(:7448)</text>
+<text x="718" y="337" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">发送完成即释 BLOB 租约</text>
+<text x="718" y="353.5" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">维护代理安全页 PROXY_STALE</text>
+<text x="718" y="370" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">退出先 z_close() 防死锁</text>
+<rect x="980" y="256" width="252" height="152" rx="6" fill="#fafafa" stroke="#2d3142" stroke-width="1.2"/>
+<rect x="990" y="264" width="44" height="15" rx="2" fill="#2d3142"/>
+<text x="1012.0" y="274.5" font-size="8.5" font-weight="600" fill="#ffffff" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">外设</text>
+<text x="1042" y="276" font-size="12" font-weight="700" fill="#2d3142" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">cord-periphd (非RT外设)</text>
+<line x1="992" y1="286" x2="1220" y2="286" stroke="#e2e8f0" stroke-width="0.9"/>
+<text x="994" y="304" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">电源板 / BMS / cord_io_bank</text>
+<text x="994" y="320.5" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">半双工单 io_thread 影子态</text>
+<text x="994" y="337" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">独占 cord/sys/periph/rpc</text>
+<text x="994" y="353.5" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">挂 estop_only_mask</text>
+<text x="994" y="370" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">卡顿/崩溃绝不连坐运控</text>
+<rect x="704" y="456" width="528" height="136" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+<rect x="714" y="464" width="54" height="15" rx="2" fill="#475569"/>
+<text x="741.0" y="474.5" font-size="8.5" font-weight="600" fill="#ffffff" text-anchor="middle" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">录包/生态</text>
+<text x="776" y="476" font-size="12" font-weight="700" fill="#2d3142" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">cord-record · 感知采集 · cord-simd · cord-ros2d</text>
+<line x1="716" y1="486" x2="1220" y2="486" stroke="#e2e8f0" stroke-width="0.9"/>
+<text x="718" y="504" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">cord-record: Reader 无锁读 SHM -&gt; 64MB 内存 SPSC -&gt; 后台压缩写 MCAP</text>
+<text x="718" y="521" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">感知进程: BLOB_POOL 真零拷贝发布；cord-ros2d: nice(+5) + MemoryMax=512M</text>
+<text x="718" y="538" font-size="9.5" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">全栈唯一单调时钟 CLOCK_MONOTONIC；跨核/跨板严禁直接相减时间戳判活</text>
+<text x="28" y="636" font-size="10" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">硬红线：isolated_cpus ∩ housekeeping_cpus == ∅；跨线程共享字段须标清读写归属；仅用 &lt;cord/barrier.h&gt; 禁裸 volatile 同步。</text>
+<text x="28" y="652" font-size="10" font-weight="400" fill="#475569" text-anchor="start" font-family="'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">关联入口：docs/architecture/overview.md · docs/contributing/coding-and-gates.md · services/hald/src/ · base/libcord/include/cord/barrier.h</text>
+</svg>

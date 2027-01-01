@@ -8,7 +8,9 @@
 cord/
 ├── CMakeLists.txt / Makefile     # 根级构建与快捷入口（零 Python）
 ├── cmake/ configs/ scripts/ third_party/
-├── docs/                         # 架构蓝图、契约、模块卡与工程规范
+├── docs/                         # 文档（guide / architecture / reference / contributing）
+├── examples/                     # 下游独立接入示例（find_package(cord)）
+├── packaging/                    # systemd / tmpfiles.d / udev / CPack 打包支持
 ├── base/                         # 底座与契约层（contracts / libcord / rdt）
 ├── hal/                          # 统一硬件抽象层（include / core / drivers / bus / tests）
 ├── services/                     # 核心守护进程（hald / periphd / linkd）
@@ -71,6 +73,10 @@ sh scripts/check_link_purity.sh build/cord/arm64/install
 # 5. 通用 RTOS 纯核心静态编译验证（零 POSIX）
 cmake -S ports/rtos -B /tmp/cord-rtos-verify -G Ninja -DCONFIG_CORD_IC_SHM=y
 cmake --build /tmp/cord-rtos-verify -j16
+
+# 6. 生成发布包（.tar.gz + .deb，输出位于 build/cord/{x86_64,arm64}/packages/）
+make package-x86
+make package-arm64
 ```
 
 ## 3. 工程红线
