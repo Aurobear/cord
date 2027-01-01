@@ -1,0 +1,4 @@
+# udev 规则：为异构跨核共享内存字符设备 /dev/cord_ic_shm0 赋 cord 组读写权限
+# 安装位置：/etc/udev/rules.d/99-cord-ic-shm.rules
+# 生效命令：sudo udevadm control --reload-rules && sudo udevadm trigger /dev/cord_ic_shm0
+KERNEL=="cord_ic_shm[0-9]*", SUBSYSTEM=="misc", GROUP="cord", MODE="0660"

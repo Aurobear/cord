@@ -1,0 +1,16 @@
+[Unit]
+Description=CordOS Peripheral Daemon (Power / BMS / IO Bank)
+After=systemd-tmpfiles-setup.service cord-hald@main.service
+
+[Service]
+Type=simple
+Group=cord
+Environment=CORD_RUNTIME_DIR=/run/cord
+CPUAffinity=0-3
+ExecStart=/opt/cord/bin/cord-periphd --rdt /etc/cord/resolved_rdt.json
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=5s
+
+[Install]
+WantedBy=multi-user.target

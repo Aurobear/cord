@@ -121,3 +121,23 @@ install(EXPORT cordTargets
     NAMESPACE cord::
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/cord"
 )
+
+# 导出 pkg-config 文件（pkg-config --cflags --libs libcord）
+configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/libcord.pc.in"
+    "${CMAKE_BINARY_DIR}/libcord.pc"
+    @ONLY
+)
+install(FILES
+    "${CMAKE_BINARY_DIR}/libcord.pc"
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig"
+)
+
+# 随安装树附带 systemd / tmpfiles.d / udev 部署模板
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/packaging")
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/packaging/"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/cord/packaging"
+    )
+endif()
+
+include(CordPackage)

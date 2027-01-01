@@ -1,0 +1,35 @@
+# CordOS 原生 CPack 打包模块（零 Python，生成自包含 TGZ 与 Debian DEB）
+
+set(CPACK_PACKAGE_NAME "cord")
+set(CPACK_PACKAGE_VENDOR "CordOS Contributors")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "CordOS deterministic distributed robot operating system")
+set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/Aurobear/cord")
+set(CPACK_PACKAGE_CONTACT "CordOS Maintainers <maintainers@cordos.dev>")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
+set(CPACK_STRIP_FILES OFF)
+
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|ARM64)$")
+    set(_CORD_PKG_ARCH "arm64")
+    set(_CORD_DEB_ARCH "arm64")
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64)$")
+    set(_CORD_PKG_ARCH "x86_64")
+    set(_CORD_DEB_ARCH "amd64")
+else()
+    set(_CORD_PKG_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
+    set(_CORD_DEB_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
+endif()
+
+set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${PROJECT_VERSION}-linux-${_CORD_PKG_ARCH}")
+set(CPACK_GENERATOR "TGZ;DEB")
+
+# DEB 包默认安装到 /opt/cord，保持与目标板卡及多版本共存一致
+set(CPACK_PACKAGING_INSTALL_PREFIX "/opt/cord")
+set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "${_CORD_DEB_ARCH}")
+set(CPACK_DEBIAN_PACKAGE_SECTION "robotics")
+set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS OFF)
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "libc6, libstdc++6")
+set(CPACK_DEBIAN_FILE_NAME "${CPACK_PACKAGE_NAME}_${PROJECT_VERSION}_${_CORD_DEB_ARCH}.deb")
+
+include(CPack)

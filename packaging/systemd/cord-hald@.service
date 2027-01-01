@@ -1,0 +1,22 @@
+[Unit]
+Description=CordOS Hard Real-Time HAL & Safety Domain (%i)
+After=local-fs.target systemd-tmpfiles-setup.service
+Wants=systemd-tmpfiles-setup.service
+
+[Service]
+Type=simple
+Group=cord
+Environment=CORD_RUNTIME_DIR=/run/cord
+# 请按实机隔离核（isolcpus）调整 CPUAffinity，并按实际机型放置 /etc/cord/resolved_rdt.json
+CPUAffinity=5
+CPUSchedulingPolicy=fifo
+CPUSchedulingPriority=80
+LimitMEMLOCK=infinity
+LimitRTPRIO=99
+ExecStart=/opt/cord/bin/cord-hald --rdt /etc/cord/resolved_rdt.json --domain %i --backend real
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=5s
+
+[Install]
+WantedBy=multi-user.target

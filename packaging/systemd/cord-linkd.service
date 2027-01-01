@@ -1,0 +1,19 @@
+[Unit]
+Description=CordOS Cross-Board Transparent Bridge (cord-linkd)
+After=network-online.target systemd-tmpfiles-setup.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+Group=cord
+Environment=CORD_RUNTIME_DIR=/run/cord
+# 请将本服务绑定到非隔离 housekeeping 核（与 cord-hald 的 isolcpus 物理隔离）
+CPUAffinity=0-3
+EnvironmentFile=-/etc/cord/linkd.env
+ExecStart=/opt/cord/bin/cord-linkd $CORD_LINKD_ARGS
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=5s
+
+[Install]
+WantedBy=multi-user.target

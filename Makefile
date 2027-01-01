@@ -11,7 +11,7 @@ JOBS         ?= $(shell nproc)
 DEFCONFIG    ?= configs/x86_dev_defconfig
 ARM64_CONFIG ?= configs/frdm_imx95_defconfig
 
-.PHONY: all x86_dev_defconfig frdm_imx95_defconfig configure build test test-asan test-tsan check arm64 install install-arm64 clean
+.PHONY: all x86_dev_defconfig frdm_imx95_defconfig configure build test test-asan test-tsan check arm64 install install-arm64 package-x86 package-arm64 clean
 
 all: build
 
@@ -62,6 +62,12 @@ arm64: build
 install-arm64: arm64
 	cmake --install $(BUILD_ARM64)
 	sh scripts/check_link_purity.sh $(PREFIX_ARM64)
+
+package-x86: install
+	cpack --config $(BUILD_X86)/CPackConfig.cmake -B $(BUILD_X86)/packages
+
+package-arm64: install-arm64
+	cpack --config $(BUILD_ARM64)/CPackConfig.cmake -B $(BUILD_ARM64)/packages
 
 clean:
 	rm -rf $(BUILD_X86) $(BUILD_ASAN) $(BUILD_TSAN) $(BUILD_ARM64)
